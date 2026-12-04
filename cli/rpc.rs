@@ -1,0 +1,207 @@
+use alloy_primitives::{Address, Bytes, B256};
+use alloy_sol_types::SolCall;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::time::Duration;
+
+#[derive(Clone, Serialize)]
+pub struct Call {
+    from: Address,
+    to: Address,
+    data: Bytes,
+}
+
+pub fn call(from: Address, to: Address, input: impl SolCall) -> Call {
+    Call {
+        from,
+        to,
+        data: input.abi_encode().into(),
+    }
+}
+
+#[derive(Deserialize)]
+struct Failure {
+    code: i64,
+    message: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Outcome {
+    status: String,
+    return_data: Bytes,
+    error: Option<Failure>,
+}
+
+impl Outcome {
+    pub fn decode<C: SolCall>(&self) -> Result<C::Return, String> {
+        if self.status != "0x1" {
+            return Err(format!("{} failed in the simulation.", C::SIGNATURE));
+        }
+        C::abi_decode_returns_validate(&self.return_data).map_err(|_| {
+            format!(
+                "Unexpected response from {}. Check the contract and block.",
+                C::SIGNATURE
+            )
+        })
+    }
+
+    pub fn reverted(&self) -> Result<bool, String> {
+        match (self.status.as_str(), &self.error) {
+            ("0x1", None) => Ok(false),
+            ("0x0", Some(err)) if err.code == 3 || err.message.to_ascii_lowercase().contains("execution reverted") => Ok(true),
+            _ => Err("The node reported an execution error other than a contract revert. Replay stopped.".into()),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Block {
+    number: String,
+    timestamp: String,
+    hash: B256,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Simulation {
+    number: String,
+    timestamp: String,
+    parent_hash: B256,
+    calls: Vec<Outcome>,
+}
+
+pub struct Node {
+    url: String,
+    agent: ureq::Agent,
+}
+
+fn quantity(s: &str) -> Result<u64, String> {
+    s.strip_prefix("0x")
+        .and_then(|v| u64::from_str_radix(v, 16).ok())
+        .ok_or_else(|| "Invalid Ethereum quantity returned by the node.".into())
+}
+
+impl Node {
+    fn request<T: serde::de::DeserializeOwned>(
+        &self,
+        method: &str,
+        params: Value,
+    ) -> Result<T, String> {
+        let payload = json!({"jsonrpc":"2.0","id":1,"method":method,"params":params});
+        for attempt in 0..3 {
+            let response = self.agent.post(&self.url).send_json(&payload);
+            let mut response = match response {
+                Ok(response) => response,
+                Err(ureq::Error::StatusCode(429 | 502..=504) | ureq::Error::Timeout(_) | ureq::Error::Io(_)) if attempt < 2 => {
+                    std::thread::sleep(Duration::from_millis(600 << attempt));
+                    continue;
+                }
+                Err(ureq::Error::StatusCode(code)) => return Err(format!("Ethereum RPC returned HTTP {code} for {method}.")),
+                Err(_) => return Err(format!("Ethereum RPC request failed for {method}. Check EXITCHECK_RPC_URL and network access.")),
+            };
+            let mut body: Value = response
+                .body_mut()
+                .read_json()
+                .map_err(|_| format!("Invalid JSON response to {method}."))?;
+            if body["id"] != 1 || body["jsonrpc"] != "2.0" {
+                return Err("Unexpected Ethereum RPC response.".into());
+            }
+            if let Some(error) = body.get("error") {
+                let message = error["message"].as_str().unwrap_or("").to_ascii_lowercase();
+                let code = error["code"].as_i64().unwrap_or_default();
+                let transient = message.contains("rate limit")
+                    || message.contains("too many requests")
+                    || message.contains("state is not available")
+                    || message.contains("historical state");
+                if transient && attempt < 2 {
+                    std::thread::sleep(Duration::from_millis(800 << attempt));
+                    continue;
+                }
+                let reason = if message.contains("historical")
+                    || message.contains("state")
+                    || message.contains("missing trie")
+                {
+                    "Use an archive RPC with state for this block."
+                } else if code == -32601 {
+                    "Choose a node with eth_simulateV1 support."
+                } else if transient {
+                    "The node is rate limiting requests. Retry later or set EXITCHECK_RPC_URL."
+                } else {
+                    "Check the block and the node's simulation limits."
+                };
+                return Err(format!("RPC error {code} on {method}. {reason}"));
+            }
+            if body["result"].is_null() {
+                return Err(format!(
+                    "{method} returned no result. Check the block number."
+                ));
+            }
+            return serde_json::from_value(body["result"].take())
+                .map_err(|_| format!("Unexpected {method} result."));
+        }
+        unreachable!()
+    }
+}
+
+pub struct Fork {
+    node: Node,
+    pub number: u64,
+    pub hash: B256,
+    pub timestamp: u64,
+    pub simulated_time: u64,
+}
+
+impl Fork {
+    pub fn open(block: Option<u64>) -> Result<Self, String> {
+        let config = ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(25)))
+            .max_redirects(0)
+            .build();
+        let node = Node {
+            agent: config.into(),
+            url: std::env::var("EXITCHECK_RPC_URL")
+                .unwrap_or_else(|_| "https://eth.drpc.org".into()),
+        };
+        let chain: String = node.request("eth_chainId", json!([]))?;
+        if quantity(&chain)? != 1 {
+            return Err("This replay requires Ethereum mainnet (chain ID 1).".into());
+        }
+        let tag = block.map_or_else(|| "finalized".into(), |b| format!("{b:#x}"));
+        let base: Block = node.request("eth_getBlockByNumber", json!([tag, false]))?;
+        let number = quantity(&base.number)?;
+        if block.is_some_and(|b| b != number) || number == u64::MAX {
+            return Err("The RPC returned a different block than requested.".into());
+        }
+        let timestamp = quantity(&base.timestamp)?;
+        let simulated_time = timestamp
+            .checked_add(12)
+            .ok_or("Invalid block timestamp.")?;
+        Ok(Self {
+            node,
+            number,
+            hash: base.hash,
+            timestamp,
+            simulated_time,
+        })
+    }
+
+    // Each request runs a single temporary child block. Repeating the chosen
+    // prefix restores the same post-withdrawal state for every subsequent probe.
+    pub fn run(&self, calls: &[Call]) -> Result<Vec<Outcome>, String> {
+        let params = json!([{
+            "validation":false,
+            "blockStateCalls":[{"blockOverrides":{"time":format!("{:#x}",self.simulated_time)},"calls":calls}]
+        },format!("{:#x}",self.number)]);
+        let [result]: [Simulation; 1] = self.node.request("eth_simulateV1", params)?;
+        if result.parent_hash != self.hash
+            || quantity(&result.number)? != self.number + 1
+            || quantity(&result.timestamp)? != self.simulated_time
+            || result.calls.len() != calls.len()
+        {
+            return Err("The simulated block, parent hash, timestamp or call count changed. Replay stopped.".into());
+        }
+        Ok(result.calls)
+    }
+}

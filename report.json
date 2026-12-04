@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "mode": "synthetic",
+  "case": {
+    "name": "Shared liquidity",
+    "asset": "USDC",
+    "markets": [
+      {
+        "id": "X",
+        "name": "Shared market",
+        "liquidity": 8000
+      },
+      {
+        "id": "Y",
+        "name": "Fallback market",
+        "liquidity": 8000
+      }
+    ],
+    "vaults": [
+      {
+        "name": "Vault A",
+        "position": 8000,
+        "queue": [
+          {
+            "market": "X",
+            "capacity": 8000
+          },
+          {
+            "market": "Y",
+            "capacity": 8000
+          }
+        ]
+      },
+      {
+        "name": "Vault B",
+        "position": 8000,
+        "queue": [
+          {
+            "market": "X",
+            "capacity": 8000
+          },
+          {
+            "market": "Y",
+            "capacity": 1000
+          }
+        ]
+      }
+    ]
+  },
+  "position": 16000,
+  "isolated": [
+    8000,
+    8000
+  ],
+  "runs": [
+    {
+      "order": [
+        0,
+        1
+      ],
+      "total": 9000,
+      "remaining": 7000,
+      "steps": [
+        {
+          "vault": 0,
+          "requested": 8000,
+          "received": 8000,
+          "draws": [
+            {
+              "market": "X",
+              "amount": 8000,
+              "free_before": 8000,
+              "free_after": 0
+            }
+          ]
+        },
+        {
+          "vault": 1,
+          "requested": 8000,
+          "received": 1000,
+          "draws": [
+            {
+              "market": "X",
+              "amount": 0,
+              "free_before": 0,
+              "free_after": 0
+            },
+            {
+              "market": "Y",
+              "amount": 1000,
+              "free_before": 8000,
+              "free_after": 7000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": [
+        1,
+        0
+      ],
+      "total": 16000,
+      "remaining": 0,
+      "steps": [
+        {
+          "vault": 1,
+          "requested": 8000,
+          "received": 8000,
+          "draws": [
+            {
+              "market": "X",
+              "amount": 8000,
+              "free_before": 8000,
+              "free_after": 0
+            }
+          ]
+        },
+        {
+          "vault": 0,
+          "requested": 8000,
+          "received": 8000,
+          "draws": [
+            {
+              "market": "X",
+              "amount": 0,
+              "free_before": 0,
+              "free_after": 0
+            },
+            {
+              "market": "Y",
+              "amount": 8000,
+              "free_before": 8000,
+              "free_after": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[package]
+name = "exitcheck"
+version = "0.1.0"
+edition = "2021"
+publish = false
+include = ["Cargo.toml", "Cargo.lock", "pair.toml", "cli/**"]
+description = "Replay ERC-4626 withdrawals against pinned Ethereum state and compare withdrawal orders"
+
+[[bin]]
+name = "exitcheck"
+path = "cli/main.rs"
+
+[dependencies]
+alloy-primitives = { version = "1.7", default-features = false, features = ["std", "serde"] }
+alloy-sol-types = "1.7"
+ureq = { version = "3.5", features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"

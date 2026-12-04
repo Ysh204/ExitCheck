@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "mode": "ethereum_direct_withdraw",
+  "chain_id": 1,
+  "block_number": 26556648,
+  "block_hash": "0x8f31fc02f0cc3a3d6a4da2bd936c1f2a027761daa96c9bb844a2b5532f04c62d",
+  "block_timestamp": 1796385623,
+  "simulation_timestamp": 1796385635,
+  "wallet": "0x9fc3dc011b461664c835f2527fffb1169b3c213e",
+  "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "symbol": "USDC",
+  "decimals": 6,
+  "position": "6252423.313667",
+  "vaults": [
+    {
+      "address": "0xdd0f28e19c1780eb6396170735d45153d261490d",
+      "name": "Gauntlet USDC Prime",
+      "shares_raw": "1827547347035399503771275",
+      "opening_assets": "2084951.837611"
+    },
+    {
+      "address": "0xbeef01735c132ada46aa9aa4c54623caa92a64cb",
+      "name": "Steakhouse USDC",
+      "shares_raw": "3622286536796612324709701",
+      "opening_assets": "4167471.476056"
+    }
+  ],
+  "runs": [
+    {
+      "total": "6252423.313667",
+      "remaining": "0",
+      "steps": [
+        {
+          "vault": 0,
+          "max_withdraw_hint": "2084951.837611",
+          "preview_assets": "2084951.837611",
+          "received": "2084951.837611",
+          "shares_burned_raw": "1827547347035012698738282",
+          "next_reverted": null,
+          "probes": 1
+        },
+        {
+          "vault": 1,
+          "max_withdraw_hint": "4167471.476056",
+          "preview_assets": "4167471.476056",
+          "received": "4167471.476056",
+          "shares_burned_raw": "3622286536796569166110200",
+          "next_reverted": null,
+          "probes": 1
+        }
+      ]
+    },
+    {
+      "total": "6252423.313667",
+      "remaining": "0",
+      "steps": [
+        {
+          "vault": 1,
+          "max_withdraw_hint": "4167471.476056",
+          "preview_assets": "4167471.476056",
+          "received": "4167471.476056",
+          "shares_burned_raw": "3622286536796569166110200",
+          "next_reverted": null,
+          "probes": 1
+        },
+        {
+          "vault": 0,
+          "max_withdraw_hint": "2084951.837611",
+          "preview_assets": "2084951.837611",
+          "received": "2084951.837611",
+          "shares_burned_raw": "1827547347035012698738282",
+          "next_reverted": null,
+          "probes": 1
+        }
+      ]
+    }
+  ]
+}

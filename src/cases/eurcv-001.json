@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "mode": "ethereum_direct_withdraw",
+  "chain_id": 1,
+  "block_number": 26500641,
+  "block_hash": "0x82196e6edf8da392dff0f5aff53331f089b26778c13873bca85a290a2b794af0",
+  "block_timestamp": 1795711355,
+  "simulation_timestamp": 1795711367,
+  "wallet": "0xeb417305447d7c58f79ce31f0f313d2c1a548f03",
+  "asset": "0x5f7827fdeb7c20b443265fc2f40845b715385ff2",
+  "symbol": "EURCV",
+  "decimals": 18,
+  "position": "120991620.799425343186701493",
+  "vaults": [
+    {
+      "address": "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
+      "name": "Steakhouse Prime EURCV",
+      "shares_raw": "117479027234384818587521718",
+      "opening_assets": "120991620.799425343186701493"
+    }
+  ],
+  "runs": [
+    {
+      "total": "103130467.244483930667969161",
+      "remaining": "17861153.554941412518732332",
+      "steps": [
+        {
+          "vault": 0,
+          "max_withdraw_hint": "0",
+          "preview_assets": "120991620.799425343186701493",
+          "received": "103130467.244483930667969161",
+          "shares_burned_raw": "100136413497546131064216932",
+          "next_reverted": "103130698.017686444220335774",
+          "probes": 20
+        }
+      ]
+    }
+  ]
+}

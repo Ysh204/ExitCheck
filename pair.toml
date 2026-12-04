@@ -1,0 +1,23 @@
+# Synthetic control. Amounts are whole USDC. Each vault uses X, then Y.
+name = "Shared liquidity"
+asset = "USDC"
+
+[[markets]]
+id = "X"
+name = "Shared market"
+liquidity = 8000
+
+[[markets]]
+id = "Y"
+name = "Fallback market"
+liquidity = 8000
+
+[[vaults]]
+name = "Vault A"
+position = 8000
+queue = [{ market = "X", capacity = 8000 }, { market = "Y", capacity = 8000 }]
+
+[[vaults]]
+name = "Vault B"
+position = 8000
+queue = [{ market = "X", capacity = 8000 }, { market = "Y", capacity = 1000 }]
