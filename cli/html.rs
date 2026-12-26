@@ -168,3 +168,35 @@ pub fn render(report: &Report<'_>) -> String {
         .replace("{{METHOD}}", "This synthetic case uses whole-token amounts, fixed allocations and one turn per vault. Fees and interest are excluded.")
         .replace("{{CONTENT}}", &content)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model;
+
+    #[test]
+    fn synthetic_report_includes_both_orders() {
+        let case: model::Case = toml::from_str(include_str!("../pair.toml")).unwrap();
+        let report = model::analyze(&case).unwrap();
+        let html = render(&report);
+        assert!(html.contains("Vault A → Vault B"));
+        assert!(html.contains("Vault B → Vault A"));
+        assert!(html.contains("9,000"));
+        assert!(html.contains("16,000"));
+        assert!(html.contains("Shared market"));
+        assert!(!html.contains("{{CONTENT}}"));
+        assert!(!html.contains("{{METHOD}}"));
+    }
+
+    #[test]
+    fn html_escapes_case_text() {
+        let mut case: model::Case = toml::from_str(include_str!("../pair.toml")).unwrap();
+        case.name = "A <vault> & \"quote\"".into();
+        case.vaults[0].name = "Vault <A>".into();
+        let report = model::analyze(&case).unwrap();
+        let html = render(&report);
+        assert!(html.contains("A &lt;vault&gt; &amp; &quot;quote&quot;"));
+        assert!(html.contains("Vault &lt;A&gt;"));
+        assert!(!html.contains("Vault <A>"));
+    }
+}
