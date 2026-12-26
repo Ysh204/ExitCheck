@@ -60,7 +60,7 @@ pub struct Step {
     pub probes: usize,
 }
 
-fn units(amount: U256, decimals: u8) -> String {
+pub(crate) fn units(amount: U256, decimals: u8) -> String {
     if decimals == 0 {
         return amount.to_string();
     }
@@ -261,14 +261,40 @@ impl Portfolio<'_> {
     }
 }
 
+fn orders(len: usize) -> Vec<Vec<usize>> {
+    match len {
+        1 => vec![vec![0]],
+        2 => vec![vec![0, 1], vec![1, 0]],
+        3 => {
+            let mut sequences = Vec::new();
+            for first in 0..3 {
+                for second in 0..3 {
+                    if second == first {
+                        continue;
+                    }
+                    for third in 0..3 {
+                        if third == first || third == second {
+                            continue;
+                        }
+                        sequences.push(vec![first, second, third]);
+                    }
+                }
+            }
+            sequences
+        }
+        _ => Vec::new(),
+    }
+}
+
 pub fn analyze(owner: Address, vaults: &[Address], block: Option<u64>) -> Result<Replay, String> {
-    if !(1..=2).contains(&vaults.len())
+    let distinct = vaults.iter().collect::<std::collections::HashSet<_>>().len() == vaults.len();
+    if !(1..=3).contains(&vaults.len())
         || owner.is_zero()
         || vaults.contains(&Address::ZERO)
-        || (vaults.len() == 2 && vaults[0] == vaults[1])
+        || !distinct
     {
         return Err(
-            "Provide a nonzero wallet and one or two distinct nonzero vault addresses.".into(),
+            "Provide a nonzero wallet and one to three distinct nonzero vault addresses.".into(),
         );
     }
     let fork = Fork::open(block)?;
@@ -347,11 +373,10 @@ pub fn analyze(owner: Address, vaults: &[Address], block: Option<u64>) -> Result
         hints,
         total,
     };
-    let runs = if vaults.len() == 1 {
-        vec![portfolio.sequence(&[0])?]
-    } else {
-        vec![portfolio.sequence(&[0, 1])?, portfolio.sequence(&[1, 0])?]
-    };
+    let mut runs = Vec::new();
+    for order in orders(vaults.len()) {
+        runs.push(portfolio.sequence(&order)?);
+    }
     Ok(Replay {
         schema_version: 1,
         mode: "ethereum_direct_withdraw",
@@ -400,5 +425,12 @@ mod tests {
         assert_eq!(units(U256::from(1_700_000), 6), "1.7");
         assert_eq!(units(U256::ZERO, 6), "0");
         assert_eq!(units(U256::MAX, 0), U256::MAX.to_string());
+    }
+    #[test]
+    fn three_vaults_cover_every_order() {
+        assert_eq!(orders(1).len(), 1);
+        assert_eq!(orders(2), vec![vec![0, 1], vec![1, 0]]);
+        assert_eq!(orders(3).len(), 6);
+        assert!(orders(4).is_empty());
     }
 }

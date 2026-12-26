@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
     pub name: String,
@@ -10,7 +10,7 @@ pub struct Case {
     pub vaults: [Vault; 2],
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
     pub id: String,
@@ -18,7 +18,7 @@ pub struct Market {
     pub liquidity: u64,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Vault {
     pub name: String,
@@ -26,7 +26,7 @@ pub struct Vault {
     pub queue: Vec<Allocation>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Allocation {
     pub market: String,
@@ -159,6 +159,48 @@ fn run(case: &Case, position: u64, order: [usize; 2]) -> Run<'_> {
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct StressPoint {
+    pub scale_bps: u16,
+    pub best: u64,
+    pub worst: u64,
+    pub spread: u64,
+}
+
+pub fn stress(case: &Case, steps: u16) -> Result<Vec<StressPoint>, String> {
+    if !(1..=20).contains(&steps) {
+        return Err("Stress steps must be between 1 and 20.".into());
+    }
+    let mut points = Vec::new();
+    for step in 0..=steps {
+        let mut scaled = Case {
+            name: case.name.clone(),
+            asset: case.asset.clone(),
+            markets: case.markets.clone(),
+            vaults: case.vaults.clone(),
+        };
+        let scale = u64::from(step);
+        let width = u64::from(steps);
+        for market in &mut scaled.markets {
+            market.liquidity = market
+                .liquidity
+                .saturating_mul(scale)
+                .checked_div(width)
+                .unwrap_or(0);
+        }
+        let report = analyze(&scaled)?;
+        let best = report.runs.iter().map(|run| run.total).max().unwrap_or(0);
+        let worst = report.runs.iter().map(|run| run.total).min().unwrap_or(0);
+        points.push(StressPoint {
+            scale_bps: (scale * 10_000 / width) as u16,
+            best,
+            worst,
+            spread: best - worst,
+        });
+    }
+    Ok(points)
+}
+
 pub fn analyze(case: &Case) -> Result<Report<'_>, String> {
     let position = validate(case)?;
     let runs = [run(case, position, [0, 1]), run(case, position, [1, 0])];
@@ -217,6 +259,17 @@ mod tests {
         let mut case = fixture();
         case.vaults[0].queue[1].market = case.vaults[0].queue[0].market.clone();
         assert!(analyze(&case).is_err());
+    }
+
+    #[test]
+    fn stress_finds_the_order_spread() {
+        let case = fixture();
+        let points = stress(&case, 2).unwrap();
+        assert_eq!(points.len(), 3);
+        assert_eq!(points[0].spread, 0);
+        assert_eq!(points[2].best, 16000);
+        assert_eq!(points[2].worst, 9000);
+        assert!(stress(&case, 0).is_err());
     }
 
     #[test]

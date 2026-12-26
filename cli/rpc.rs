@@ -2,6 +2,8 @@ use alloy_primitives::{Address, Bytes, B256};
 use alloy_sol_types::SolCall;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::Mutex;
 use std::time::Duration;
 
 #[derive(Clone, Serialize)]
@@ -19,13 +21,13 @@ pub fn call(from: Address, to: Address, input: impl SolCall) -> Call {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Failure {
     code: i64,
     message: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Outcome {
     status: String,
@@ -151,6 +153,7 @@ pub struct Fork {
     pub hash: B256,
     pub timestamp: u64,
     pub simulated_time: u64,
+    cache: Mutex<HashMap<String, Vec<Outcome>>>,
 }
 
 impl Fork {
@@ -183,12 +186,17 @@ impl Fork {
             hash: base.hash,
             timestamp,
             simulated_time,
+            cache: Mutex::new(HashMap::new()),
         })
     }
 
     // Each request runs a single temporary child block. Repeating the chosen
     // prefix restores the same post-withdrawal state for every subsequent probe.
     pub fn run(&self, calls: &[Call]) -> Result<Vec<Outcome>, String> {
+        let key = serde_json::to_string(calls).unwrap_or_default();
+        if let Some(cached) = self.cache.lock().ok().and_then(|cache| cache.get(&key).cloned()) {
+            return Ok(cached);
+        }
         let params = json!([{
             "validation":false,
             "blockStateCalls":[{"blockOverrides":{"time":format!("{:#x}",self.simulated_time)},"calls":calls}]
@@ -201,6 +209,29 @@ impl Fork {
         {
             return Err("The simulated block, parent hash, timestamp or call count changed. Replay stopped.".into());
         }
+        if let Ok(mut cache) = self.cache.lock() {
+            cache.insert(key, result.calls.clone());
+        }
         Ok(result.calls)
+    }
+
+    pub fn eth_call(&self, to: Address, data: Bytes) -> Result<Bytes, String> {
+        let result: String = self.node.request(
+            "eth_call",
+            json!([{ "to": to, "data": data }, format!("{:#x}", self.number)]),
+        )?;
+        result
+            .parse()
+            .map_err(|_| "Invalid eth_call return data.".into())
+    }
+
+    pub fn read<C: SolCall>(&self, to: Address, input: C) -> Result<C::Return, String> {
+        let data = self.eth_call(to, input.abi_encode().into())?;
+        C::abi_decode_returns_validate(&data).map_err(|_| {
+            format!(
+                "Unexpected response from {}. Check the contract and block.",
+                C::SIGNATURE
+            )
+        })
     }
 }
