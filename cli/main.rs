@@ -1,3 +1,4 @@
+mod config;
 mod html;
 mod model;
 mod replay;
