@@ -1,6 +1,9 @@
 mod config;
+mod discover;
 mod html;
+mod local;
 mod model;
+mod morpho;
 mod replay;
 mod rpc;
 
@@ -9,6 +12,10 @@ use std::{env, fs, path::PathBuf, process::ExitCode};
 const HELP: &str = "ExitCheck · Ethereum liquidity simulator
 Usage:
   exitcheck replay --wallet <address> --vault <address> [--vault <address>] [--block <number>] [--out <directory>] [--json]
+  exitcheck discover --wallet <address> [--block <number>] [--out <directory>] [--json]
+  exitcheck scan --wallet <address> [--block <number>] [--json]
+  exitcheck stress --case <case.toml> [--steps <n>] [--json]
+  exitcheck local [--block <number>]
   exitcheck demo
   exitcheck analyze --case <case.toml> [--out <directory>]
   exitcheck --version
@@ -29,7 +36,7 @@ fn run_replay(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), 
         };
         match flag.to_str() {
             Some("--wallet") if wallet.is_none() => wallet = Some(address(&next()?)?),
-            Some("--vault") if vaults.len() < 2 => vaults.push(address(&next()?)?),
+            Some("--vault") if vaults.len() < 3 => vaults.push(address(&next()?)?),
             Some("--block") if block.is_none() => {
                 let n = next()?
                     .to_string_lossy()
@@ -95,6 +102,208 @@ fn run_replay(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), 
     Ok(())
 }
 
+fn run_discover(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), String> {
+    let mut wallet = None;
+    let mut block = None;
+    let mut out = None;
+    let mut json = false;
+    while let Some(flag) = args.next() {
+        let mut next = || {
+            args.next()
+                .ok_or_else(|| format!("Missing value for {}.", flag.to_string_lossy()))
+        };
+        match flag.to_str() {
+            Some("--wallet") if wallet.is_none() => wallet = Some(address(&next()?)?),
+            Some("--block") if block.is_none() => {
+                let n = next()?
+                    .to_string_lossy()
+                    .parse::<u64>()
+                    .map_err(|_| "Provide a decimal block number.")?;
+                block = Some(n);
+            }
+            Some("--out") if out.is_none() => out = Some(PathBuf::from(next()?)),
+            Some("--json") if !json => json = true,
+            _ => return Err(format!("Unknown or repeated option.\n{HELP}")),
+        }
+    }
+    let report = discover::discover(wallet.ok_or("Supply --wallet <address>.")?, block)?;
+    if let Some(folder) = out {
+        let data = serde_json::to_vec_pretty(&report).map_err(|err| err.to_string())?;
+        fs::create_dir_all(&folder).map_err(|err| err.to_string())?;
+        fs::write(folder.join("discovery.json"), data).map_err(|err| err.to_string())?;
+    }
+    if json {
+        println!("{}", serde_json::to_string(&report).map_err(|err| err.to_string())?);
+    } else {
+        println!(
+            "Ethereum block {} · wallet {}\n{} position(s) from {}",
+            report.block_number,
+            report.wallet,
+            report.positions.len(),
+            report.source
+        );
+        for position in &report.positions {
+            println!(
+                "{} · {} {} · {} shares",
+                position.name, position.assets, position.symbol, position.shares_raw
+            );
+        }
+        for group in &report.groups {
+            if group.shared_markets.is_empty() {
+                continue;
+            }
+            println!(
+                "{} shared market(s) across {} {} vaults",
+                group.shared_markets.len(),
+                group.vaults.len(),
+                group.symbol
+            );
+            for market in &group.shared_markets {
+                println!(
+                    "  {} · available {} · supplied {}{}",
+                    market.market,
+                    market.available_assets,
+                    market.supplied_assets,
+                    if market.constrained {
+                        " · constrained"
+                    } else {
+                        ""
+                    }
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn run_scan(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), String> {
+    let mut wallet = None;
+    let mut block = None;
+    let mut json = false;
+    while let Some(flag) = args.next() {
+        let mut next = || {
+            args.next()
+                .ok_or_else(|| format!("Missing value for {}.", flag.to_string_lossy()))
+        };
+        match flag.to_str() {
+            Some("--wallet") if wallet.is_none() => wallet = Some(address(&next()?)?),
+            Some("--block") if block.is_none() => {
+                let n = next()?
+                    .to_string_lossy()
+                    .parse::<u64>()
+                    .map_err(|_| "Provide a decimal block number.")?;
+                block = Some(n);
+            }
+            Some("--json") if !json => json = true,
+            _ => return Err(format!("Unknown or repeated option.\n{HELP}")),
+        }
+    }
+    let wallet = wallet.ok_or("Supply --wallet <address>.")?;
+    let discovery = discover::discover(wallet, block)?;
+    let mut scans = Vec::new();
+    for group in &discovery.groups {
+        if group.vaults.len() < 2 || group.shared_markets.is_empty() {
+            continue;
+        }
+        let pair = &group.vaults[..2];
+        let report = replay::analyze(wallet, pair, Some(discovery.block_number))?;
+        let totals: Vec<_> = report.runs.iter().map(|run| run.total.clone()).collect();
+        scans.push(serde_json::json!({
+            "asset": group.symbol,
+            "vaults": pair,
+            "shared_markets": group.shared_markets.len(),
+            "constrained_markets": group.shared_markets.iter().filter(|m| m.constrained).count(),
+            "totals": totals,
+            "order_spread": totals.first() != totals.last(),
+            "report": report,
+        }));
+    }
+    let payload = serde_json::json!({
+        "mode": "wallet_scan",
+        "wallet": wallet,
+        "block_number": discovery.block_number,
+        "discovery": discovery,
+        "scans": scans,
+    });
+    if json {
+        println!("{payload}");
+    } else if scans.is_empty() {
+        println!("No overlapping same-asset vaults with shared markets were found.");
+    } else {
+        for scan in &scans {
+            println!(
+                "{} · {} shared markets · {} constrained · totals {}",
+                scan["asset"].as_str().unwrap_or("asset"),
+                scan["shared_markets"],
+                scan["constrained_markets"],
+                scan["totals"]
+            );
+        }
+    }
+    Ok(())
+}
+
+fn run_stress(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), String> {
+    let mut path = None;
+    let mut steps = 5u16;
+    let mut json = false;
+    while let Some(flag) = args.next() {
+        match flag.to_str() {
+            Some("--case") if path.is_none() => {
+                path = Some(PathBuf::from(args.next().ok_or("--case needs a file.")?))
+            }
+            Some("--steps") => {
+                steps = args
+                    .next()
+                    .ok_or("--steps needs a number.")?
+                    .to_string_lossy()
+                    .parse()
+                    .map_err(|_| "Stress steps must be a number from 1 to 20.")?;
+            }
+            Some("--json") if !json => json = true,
+            _ => return Err(format!("Unknown or repeated option.\n{HELP}")),
+        }
+    }
+    let path = path.ok_or("Supply --case <case.toml>.")?;
+    let case: model::Case = toml::from_str(
+        &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+    )
+    .map_err(|e| e.to_string())?;
+    let points = model::stress(&case, steps)?;
+    if json {
+        println!("{}", serde_json::to_string(&points).map_err(|e| e.to_string())?);
+    } else {
+        println!("{} · liquidity stress · {} steps", case.name, steps);
+        for point in points {
+            println!(
+                "{:>5} bps · best {} · worst {} · spread {} {}",
+                point.scale_bps, point.best, point.worst, point.spread, case.asset
+            );
+        }
+    }
+    Ok(())
+}
+
+fn run_local(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), String> {
+    let mut block = None;
+    while let Some(flag) = args.next() {
+        match flag.to_str() {
+            Some("--block") if block.is_none() => {
+                let n = args
+                    .next()
+                    .ok_or("--block needs a number.")?
+                    .to_string_lossy()
+                    .parse::<u64>()
+                    .map_err(|_| "Provide a decimal block number.")?;
+                block = Some(n);
+            }
+            _ => return Err(format!("Unknown or repeated option.\n{HELP}")),
+        }
+    }
+    println!("{}", local::instructions(block));
+    Ok(())
+}
+
 fn address(value: &std::ffi::OsStr) -> Result<alloy_primitives::Address, String> {
     let raw = value.to_str().ok_or("Expected a hexadecimal address.")?;
     if !raw.starts_with("0x") || raw.len() != 42 {
@@ -118,6 +327,10 @@ fn execute() -> Result<(), String> {
             return Ok(());
         }
         Some("replay") => return run_replay(args),
+        Some("discover") => return run_discover(args),
+        Some("scan") => return run_scan(args),
+        Some("stress") => return run_stress(args),
+        Some("local") => return run_local(args),
         Some("demo") if args.len() == 0 => include_str!("../pair.toml").to_owned(),
         Some("analyze") => {
             while let Some(option) = args.next() {

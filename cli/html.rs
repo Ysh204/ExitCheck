@@ -19,8 +19,34 @@ pub fn render_replay(report: &crate::replay::Replay) -> String {
                 .join(" → ")
         })
         .collect();
-    if orders.len() == 2 {
-        write!(content,"<h2>Withdrawal order</h2><input class='radio' id='o0' type='radio' name='order' checked aria-labelledby='label0'><input class='radio' id='o1' type='radio' name='order' aria-labelledby='label1'><div class='switch'><label id='label0' for='o0'>{}</label><label id='label1' for='o1'>{}</label></div>",orders[0],orders[1]).unwrap();
+    if orders.len() > 1 {
+        let mut rules = Vec::new();
+        let mut labels = String::new();
+        for (index, order) in orders.iter().enumerate() {
+            write!(
+                content,
+                "<input class='radio' id='o{index}' type='radio' name='order' {} aria-labelledby='label{index}'>",
+                if index == 0 { "checked" } else { "" }
+            )
+            .unwrap();
+            write!(
+                labels,
+                "<label id='label{index}' for='o{index}'>{}</label>",
+                order
+            )
+            .unwrap();
+            for other in 0..orders.len() {
+                if other != index {
+                    rules.push(format!("#o{index}:checked~.order-{other}"));
+                }
+            }
+        }
+        write!(
+            content,
+            "<style>{}{{display:none}}</style><h2>Withdrawal order</h2><div class='switch'>{labels}</div>",
+            rules.join(",")
+        )
+        .unwrap();
     }
     for (i, run) in report.runs.iter().enumerate() {
         write!(content,"<section class='order order-{i}'><h2>{}</h2><div class='metrics'><div><small>Received</small><strong>{}</strong></div><div><small>Remaining</small><strong>{}</strong></div><div><small>Asset</small><strong>{asset}</strong></div></div><h2>Withdrawal steps</h2>",orders[i],run.total,run.remaining).unwrap();

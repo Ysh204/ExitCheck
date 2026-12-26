@@ -1,5 +1,17 @@
 use std::{env, fs};
 
+pub fn morpho_api() -> String {
+    if let Ok(url) = env::var("EXITCHECK_MORPHO_API") {
+        let trimmed = url.trim().trim_end_matches('/');
+        if !trimmed.is_empty() {
+            return trimmed.to_owned();
+        }
+    }
+    dotenv_value("EXITCHECK_MORPHO_API")
+        .map(|url| url.trim_end_matches('/').to_owned())
+        .unwrap_or_else(|| "https://api.morpho.org".into())
+}
+
 pub fn rpc_url() -> String {
     if let Ok(url) = env::var("EXITCHECK_RPC_URL") {
         let trimmed = url.trim();
