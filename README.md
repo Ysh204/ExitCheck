@@ -49,7 +49,7 @@ npm ci
 npm run dev
 ```
 
-Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address printed by Vite. The development and preview servers build the Rust CLI on demand for new replays. The first build can take a few minutes. The website includes two saved Ethereum cases and bundles its fonts locally.
+Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address printed by Vite. The development and preview servers build the Rust CLI on demand for new replays. The first build can take a few minutes. After `npm run build`, `npm run serve` starts a standalone server on [http://127.0.0.1:4173](http://127.0.0.1:4173) with the same `/api/replay` backend. Copy `.env` from `.env.example` if you want the CLI and server to read `EXITCHECK_RPC_URL` from a file. The website includes two saved Ethereum cases and bundles its fonts locally.
 
 | Path | What you can do |
 | --- | --- |
@@ -89,7 +89,7 @@ To try another case, copy `pair.toml` and edit the two positions, the free liqui
 | Location | Responsibility |
 | --- | --- |
 | `cli/rpc.rs`, `cli/replay.rs` | Pin Ethereum state, execute ordered contract calls, verify balance changes and bound partial exits. |
-| `scripts/replay-api.ts` | Bridge the local Vite form to the Rust CLI. Each request returns an in-memory report. |
+| `scripts/replay-handler.mjs`, `scripts/server.mjs` | Local replay backend. Vite and `npm run serve` share `/api/replay` and `/api/health`. |
 | `cli/model.rs` | Validate the case, reset balances per run and record every withdrawal. |
 | `cli/html.rs`, `cli/standalone.html` | Render the portable report with inline CSS and native HTML controls. |
 | `pair.toml`, `report.json`, `exitcheck.html` | Sample input and outputs from the Rust model. |
@@ -102,14 +102,15 @@ To try another case, copy `pair.toml` and edit the two positions, the free liqui
 ```sh
 npm run fixtures
 cargo test --locked
+npm test
 npm run build
 npm run preview
 ```
 
-GitHub Actions runs `cargo test --locked` and `npm run build` on pushes to `main` and on pull requests.
+GitHub Actions runs `cargo test --locked`, `npm test` and `npm run build` on pushes to `main` and on pull requests.
 
 `npm run fixtures` regenerates the two sample outputs and the downloadable CLI source archive. A normal web build uses the included files and requires only Node and npm. Vite writes the static site to `dist/`. A static host should serve existing files first, including `exitcheck.html`, and fall back to `index.html` for application routes.
 
-Static hosting of `dist/` supports browsing the saved results and synthetic control. New replays require the local Vite server or the Rust CLI.
+Static hosting of `dist/` supports browsing the saved results and synthetic control. New replays require `npm run dev`, `npm run serve`, or the Rust CLI. A Vercel deploy of this site uses `vercel.json` so application routes fall back to `index.html`.
 
 This project is released under the MIT License. See `LICENSE`.
