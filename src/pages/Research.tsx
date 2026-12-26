@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Database, ExternalLink, Search } from 'lucide-react'
 
+export type ResearchCase = 'eurcv-001' | 'pair-001' | 'usdc-001'
+
 const records = [
-  {id:'EURCV-001', type:'Historical', date:'26 Nov 2026', title:'One vault, two measures of liquidity.', description:'A direct withdrawal of 103.13 million EURCV succeeded with maxWithdraw reporting zero.', state:'Direct route tested', path:'/research/eurcv-001'},
-  {id:'PAIR-001', type:'Control', date:'Synthetic fixture', title:'Same queue, different exits.', description:'Two withdrawal sequences compete for the same 8,000 USDC in a shared market.', state:'Reproducible', path:'/research/pair-001'},
-  {id:'USDC-001', type:'Historical', date:'Block 26,556,648', title:'Two vaults, the same proceeds.', description:'A wallet holding Gauntlet USDC Prime and Steakhouse USDC received 6.25 million USDC in either order.', state:'Both orders tested', path:'/replay?case=usdc-001'},
+  {id:'EURCV-001', slug:'eurcv-001' as const, type:'Historical', date:'26 Nov 2026', title:'One vault, two measures of liquidity.', description:'A direct withdrawal of 103.13 million EURCV succeeded with maxWithdraw reporting zero.', state:'Direct route tested', path:'/research/eurcv-001'},
+  {id:'PAIR-001', slug:'pair-001' as const, type:'Control', date:'Synthetic fixture', title:'Same queue, different exits.', description:'Two withdrawal sequences compete for the same 8,000 USDC in a shared market.', state:'Reproducible', path:'/research/pair-001'},
+  {id:'USDC-001', slug:'usdc-001' as const, type:'Historical', date:'Block 26,556,648', title:'Two vaults, the same proceeds.', description:'A wallet holding Gauntlet USDC Prime and Steakhouse USDC received 6.25 million USDC in either order.', state:'Both orders tested', path:'/research/usdc-001'},
 ]
 const source = 'https://cryptoslate.com/morphos-largest-euro-stablecoin-vault-is-e13-8-million-short-of-covering-its-biggest-depositors-exit/'
 const docs = 'https://docs.morpho.org/developers/earn/tutorials/force-deallocate/'
 const vault = 'https://app.morpho.org/ethereum/vault/0xbeef0C075Da5D01112AE5cF34d257074fB5DDB2f/steakhouse-prime-eurcv'
+const gauntlet = 'https://app.morpho.org/ethereum/vault/0xdd0f28e19C1780eb6396170735D45153D261490d'
+const steakhouse = 'https://app.morpho.org/ethereum/vault/0xbeef01735c132ada46aa9aa4c54623caa92a64cb'
 
 export function ResearchIndex() {
   const [filter,setFilter] = useState('All')
@@ -38,14 +42,14 @@ export function ResearchIndex() {
   </div></div>
 }
 
-export function ResearchArticle({historical}: {historical:boolean}) {
-  const record = historical ? records[0] : records[1]
+export function ResearchArticle({caseId}: {caseId: ResearchCase}) {
+  const record = records.find(item => item.slug === caseId) ?? records[0]
   return <div className="paper-page"><article className="article">
     <Link to="/research" className="back-link"><ChevronLeft size={16}/>All research</Link>
     <div className="kicker"><span className="kicker-line"/>{record.id} / {record.type==='Control'?'Synthetic control':'Historical replay'}</div>
     <h1>{record.title}</h1>
     <div className="article-meta"><span><CalendarDays size={14}/>{record.date}</span><span className="case-status ready">{record.state}</span></div>
-    {historical ? <>
+    {caseId === 'eurcv-001' ? <>
       <p className="lead">A large depositor’s balance, the liquidity shown in a vault interface and the proceeds of a direct withdrawal can each tell a different story.</p>
       <h2>The reported snapshot</h2>
       <p>On 26 November 2026, the largest address in Steakhouse Prime EURCV reportedly held a position worth 120.99 million EURCV. The interface displayed about 107.22 million EURCV in liquidity. Coverage of the case reported a lower ordinary withdrawal limit at Ethereum block 26,500,641.</p>
@@ -62,6 +66,25 @@ export function ResearchArticle({historical}: {historical:boolean}) {
       <h2>Source material</h2><div className="sources">
         <a href={source} target="_blank" rel="noreferrer">Original EURCV snapshot and methodology · CryptoSlate <ExternalLink size={14}/></a>
         <a href={vault} target="_blank" rel="noreferrer">Steakhouse Prime EURCV · Morpho <ExternalLink size={14}/></a>
+        <a href={docs} target="_blank" rel="noreferrer">Direct and force-deallocated withdrawals · Morpho <ExternalLink size={14}/></a>
+      </div>
+    </> : caseId === 'usdc-001' ? <>
+      <p className="lead">A two-vault portfolio can pay the same proceeds in either withdrawal order when each vault can still cover its own position after the other has exited.</p>
+      <h2>The portfolio</h2>
+      <p>At Ethereum block 26,556,648, wallet <code>0x9fc3dc011b461664c835f2527fffb1169b3c213e</code> held shares in Gauntlet USDC Prime and Steakhouse USDC. Previewing those shares valued the positions at 2,084,951.837611 USDC and 4,167,471.476056 USDC. Together they opened at 6,252,423.313667 USDC.</p>
+      <figure className="article-figure"><figcaption>Opening value <span>USDC</span></figcaption>
+        {[['Gauntlet USDC Prime',2084951.837611],['Steakhouse USDC',4167471.476056],['Combined position',6252423.313667]].map(([name,value])=><div className="article-bar" key={name}>
+          <div><span>{name}</span><b>{Number(value).toLocaleString('en-US',{maximumFractionDigits:2})}</b></div><div className="paper-track"><span style={{width:Number(value)/6252423.313667*100+'%'}}/></div>
+        </div>)}
+      </figure>
+      <h2>What ExitCheck measured</h2>
+      <p>We started from that pinned block and simulated a temporary child block 12 seconds later. Each vault paid its full previewed amount on the first direct <code>withdraw</code> probe. Gauntlet USDC Prime returned 2,084,951.837611 USDC. Steakhouse USDC returned 4,167,471.476056 USDC. The wallet’s asset balance rose by the requested amount and the vault shares fell by the burned amount on every successful call.</p>
+      <p>Reversing the order produced the same 6,252,423.313667 USDC and left nothing remaining. The order spread for this portfolio at that block was zero. Each <code>maxWithdraw</code> hint matched the amount that later succeeded, so the search did not need extra probes.</p>
+      <p className="research-note">This replay tests the direct vault route only. Shared-market effects can still appear in other portfolios or at other blocks. Gas, wallet permissions and alternative liquidity routes are outside the measurement.</p>
+      <Link className="btn paper-btn" to="/replay?case=usdc-001"><Database size={15}/>Inspect and rerun USDC-001</Link>
+      <h2>Source material</h2><div className="sources">
+        <a href={gauntlet} target="_blank" rel="noreferrer">Gauntlet USDC Prime · Morpho <ExternalLink size={14}/></a>
+        <a href={steakhouse} target="_blank" rel="noreferrer">Steakhouse USDC · Morpho <ExternalLink size={14}/></a>
         <a href={docs} target="_blank" rel="noreferrer">Direct and force-deallocated withdrawals · Morpho <ExternalLink size={14}/></a>
       </div>
     </> : <>

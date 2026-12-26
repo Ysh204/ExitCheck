@@ -60,6 +60,7 @@ Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address print
 | `/exitcheck.html` | Open the standalone sample directly. The generated file also opens from disk. |
 | `/research` | Search and filter case files. |
 | `/research/eurcv-001` | Inspect the direct withdrawal interval and rerun the historical case. |
+| `/research/usdc-001` | Read the two-vault USDC replay where both orders paid the same proceeds. |
 | `/research/pair-001` | Read the explanation of the reproducible two-vault control. |
 | `/docs` | Get the Rust source, download the case and copy the CLI commands. |
 
