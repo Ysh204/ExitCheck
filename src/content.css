@@ -34,6 +34,7 @@
 .article-meta {border-block:1px solid var(--paper-line);padding:13px 0;justify-content:space-between;font-size:.75rem;color:var(--paper-muted)}
 .article-meta>span:first-child {display:flex;align-items:center;gap:8px}
 .article p,.article-steps {font-family:Georgia,'Times New Roman',serif;font-size:1.09rem;line-height:1.8;letter-spacing:-.013em}
+.article p,.article code {overflow-wrap:anywhere}
 .article p {margin-top:13px}
 .article p.lead {font:400 1.63rem/1.45 var(--serif);margin:31px 0 27px;letter-spacing:0}
 .article h2 {font:400 2.2rem/1.2 var(--serif);letter-spacing:-.02em;margin-top:34px}
