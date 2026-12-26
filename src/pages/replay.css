@@ -8,7 +8,9 @@
 .replay-form label small{color:var(--quiet)}
 .replay-form input{display:block;width:100%;margin-top:6px;border:1px solid #343b50;background:#0a0d16;color:var(--ink);padding:12px;font:400 .84rem/1.5 var(--mono);border-radius:6px}
 .replay-form input::placeholder{color:#929ab1}
-.replay-form .btn{margin-top:24px;width:100%}
+.replay-form .btn{margin-top:12px;width:100%}
+.replay-discovery{margin-top:22px}
+.replay-discovery h2{font-size:1.05rem;margin:0 0 8px}
 .replay-form fieldset:disabled{opacity:.75}
 .replay-error,.replay-note,.replay-empty p{color:var(--muted);font-size:.89rem;line-height:1.65;margin-top:16px;overflow-wrap:anywhere}
 .replay-error{color:var(--amber)}

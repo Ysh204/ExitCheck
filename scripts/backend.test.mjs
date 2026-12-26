@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { loadEnv, parseEnv } from './load-env.mjs'
-import { argumentsFor } from './replay-handler.mjs'
+import { argumentsFor, discoverArguments } from './replay-handler.mjs'
 
 test('parseEnv reads comments, quotes and blanks', () => {
   const values = parseEnv('# rpc\nEXITCHECK_RPC_URL="https://example.invalid"\n\nEXITCHECK_PORT=4173\n')
@@ -12,7 +12,15 @@ test('parseEnv reads comments, quotes and blanks', () => {
   assert.equal(values.EXITCHECK_PORT, '4173')
 })
 
-test('argumentsFor accepts one or two vaults and an optional block', () => {
+test('discoverArguments accepts a wallet and optional block', () => {
+  assert.deepEqual(
+    discoverArguments({ wallet: '0x9fc3dc011b461664c835f2527fffb1169b3c213e', block: '26556648' }),
+    ['discover', '--json', '--wallet', '0x9fc3dc011b461664c835f2527fffb1169b3c213e', '--block', '26556648'],
+  )
+  assert.equal(discoverArguments({ wallet: 'bad' }), null)
+})
+
+test('argumentsFor accepts one to three vaults and an optional block', () => {
   assert.deepEqual(
     argumentsFor({
       wallet: '0x9fc3dc011b461664c835f2527fffb1169b3c213e',
@@ -29,7 +37,12 @@ test('argumentsFor accepts one or two vaults and an optional block', () => {
   assert.equal(argumentsFor({ wallet: 'bad', vaults: [] }), null)
   assert.equal(argumentsFor({
     wallet: '0x9fc3dc011b461664c835f2527fffb1169b3c213e',
-    vaults: ['0xdd0f28e19c1780eb6396170735d45153d261490d', '0xdd0f28e19c1780eb6396170735d45153d261490d', '0xbeef01735c132ada46aa9aa4c54623caa92a64cb'],
+    vaults: [
+      '0xdd0f28e19c1780eb6396170735d45153d261490d',
+      '0xbeef01735c132ada46aa9aa4c54623caa92a64cb',
+      '0xbeef050ecd6a16c4e7bffbb52ebba7846c4b8cd4',
+      '0xbeef0046fcab1de47e41fb75bb3dc4dfc94108e3',
+    ],
   }), null)
   assert.deepEqual(
     argumentsFor({
