@@ -1,14 +1,17 @@
 # ExitCheck
 
-ExitCheck simulates direct ERC-4626 withdrawals on Ethereum. Supply a wallet, one or two vault addresses and an optional block number. The Rust CLI and local web app measure the asset balance increase and shares burned. Two vaults must have the same underlying token.
+ExitCheck simulates direct ERC-4626 withdrawals on Ethereum. Discover a wallet’s Morpho vaults, inspect shared markets, then supply one to three vault addresses and an optional block number. The Rust CLI and local web app measure the asset balance increase and shares burned. Vaults in one replay must have the same underlying token.
 
 ## Analyze a wallet
 
 Use a current stable Rust toolchain and Cargo. Run either case from the project or extracted CLI source folder.
 
 ```sh
+cargo run --locked -- discover --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e
 cargo run --locked -- replay --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --vault 0xdd0f28e19c1780eb6396170735d45153d261490d --vault 0xbeef01735c132ada46aa9aa4c54623caa92a64cb --block 26556648 --out runs/usdc-001
 cargo run --locked -- replay --wallet 0xeb417305447d7c58f79ce31f0f313d2c1a548f03 --vault 0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f --block 26500641 --out runs/eurcv-001
+cargo run --locked -- scan --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --block 26556648
+cargo run --locked -- stress --case pair.toml --steps 4
 ```
 
 Omitting `--block` resolves the latest finalized Ethereum block once. Open the generated `exitcheck.html` offline or read `report.json`. The JSON stores token amounts as decimal strings and shares in raw units. The optional `--json` flag writes an envelope with both the report and HTML to standard output.
@@ -89,7 +92,8 @@ To try another case, copy `pair.toml` and edit the two positions, the free liqui
 | Location | Responsibility |
 | --- | --- |
 | `cli/rpc.rs`, `cli/replay.rs` | Pin Ethereum state, execute ordered contract calls, verify balance changes and bound partial exits. |
-| `scripts/replay-handler.mjs`, `scripts/server.mjs` | Local replay backend. Vite and `npm run serve` share `/api/replay` and `/api/health`. |
+| `cli/discover.rs`, `cli/morpho.rs` | Find Morpho vault positions, shared markets and constrained liquidity. |
+| `scripts/replay-handler.mjs`, `scripts/server.mjs` | Local backend. Vite and `npm run serve` share `/api/replay`, `/api/discover` and `/api/health`. |
 | `cli/model.rs` | Validate the case, reset balances per run and record every withdrawal. |
 | `cli/html.rs`, `cli/standalone.html` | Render the portable report with inline CSS and native HTML controls. |
 | `pair.toml`, `report.json`, `exitcheck.html` | Sample input and outputs from the Rust model. |

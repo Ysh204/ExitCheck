@@ -20,8 +20,12 @@ const examples = [
   {id:'eurcv-001', title:'Steakhouse Prime', subtitle:'One vault · EURCV', report:eur},
 ]
 const fields = [
-  ['wallet','Wallet address'], ['a','Vault A'], ['b','Vault B'], ['block','Ethereum block'],
+  ['wallet','Wallet address'], ['a','Vault A'], ['b','Vault B'], ['c','Vault C'], ['block','Ethereum block'],
 ] as const
+type Discovery = {
+  positions: {vault: string; name: string; symbol: string; assets: string}[]
+  groups: {symbol: string; vaults: string[]; shared_markets: {market: string; constrained: boolean}[]}[]
+}
 
 // Keep exact decimal strings for the audit trail, including 18-decimal assets.
 function amount(value: string) {
@@ -38,10 +42,11 @@ function Balance({value}: {value: string}) {
 }
 
 function ReplayResult({result}: {result:Result}) {
-  const [order,setOrder] = useState<Order>('ab')
+  const [runIndex,setRunIndex] = useState(0)
   const {report,html} = result
-  const run = report.runs[order==='ab' ? 0 : 1]
-  const paired = report.runs.length === 2
+  const run = report.runs[runIndex] ?? report.runs[0]
+  const paired = report.runs.length > 1
+  const order: Order = runIndex === 1 ? 'ba' : 'ab'
   const partial = run.steps.some(s=>s.next_reverted !== null)
   const unit = report.symbol
   return <section className="replay-result" aria-label="Replay results">
@@ -49,12 +54,12 @@ function ReplayResult({result}: {result:Result}) {
       <span className="small-label">Block {report.block_number.toLocaleString('en-US')}</span></div>
     <div className="result-body">
       <div className="result-top"><div className="kicker">{partial?'Tested lower bound':'Received'} · {unit}</div>
-        {paired && <OrderSwitch order={order} onChange={setOrder}/>}</div>
+        {report.runs.length === 2 && <OrderSwitch order={order} onChange={next=>setRunIndex(next==='ba'?1:0)}/>}</div>
       <h2><Balance value={run.total}/></h2>
       <div className="result-sums"><span>Opening value <b><Balance value={report.position}/></b></span>
         <span>Remaining <b><Balance value={run.remaining}/></b></span></div>
       {paired && <div className="replay-comparison">
-        {report.runs.map((item,i)=><button type="button" key={i} aria-pressed={run===item} onClick={()=>setOrder(i===0?'ab':'ba')}>
+        {report.runs.map((item,i)=><button type="button" key={i} aria-pressed={run===item} onClick={()=>setRunIndex(i)}>
           <span>{item.steps.map(s=>report.vaults[s.vault].name).join(' → ')}</span>
           <strong><Balance value={item.total}/> {unit}</strong>
         </button>)}
@@ -62,7 +67,7 @@ function ReplayResult({result}: {result:Result}) {
       <h3>Withdrawal steps</h3>
       {run.steps.map((step,i)=>{
         const vault = report.vaults[step.vault]
-        return <details key={order+step.vault} className="replay-step" open={!paired}>
+        return <details key={runIndex+'-'+step.vault} className="replay-step" open={!paired}>
           <summary>{i+1}. {vault.name}<b><Balance value={step.received}/> {unit}</b></summary>
           <dl>
             <div><dt>Vault</dt><dd>{vault.address}</dd></div>
@@ -83,7 +88,7 @@ function ReplayResult({result}: {result:Result}) {
       </details>
       <div className="action-row">
         <button className="btn secondary" type="button" onClick={()=>downloadText('report.json',JSON.stringify(report,null,2),'application/json')}><Code2 size={15}/>JSON</button>
-        {html && <button className="btn primary" type="button" onClick={()=>downloadReport(order,html)}><Download size={15}/>Save HTML</button>}
+        {html && <button className="btn primary" type="button" onClick={()=>report.runs.length===2?downloadReport(order,html):downloadText('exitcheck.html',html,'text/html;charset=utf-8')}><Download size={15}/>Save HTML</button>}
       </div>
     </div>
   </section>
@@ -98,8 +103,10 @@ export function ReplayPage() {
 function ReplayForm({initial}: {initial?:Replay}) {
   const [form,setForm] = useState({
     wallet:initial?.wallet ?? '', a:initial?.vaults[0].address ?? '',
-    b:initial?.vaults[1]?.address ?? '', block:initial?.block_number.toString() ?? '',
+    b:initial?.vaults[1]?.address ?? '', c:initial?.vaults[2]?.address ?? '',
+    block:initial?.block_number.toString() ?? '',
   })
+  const [discovery,setDiscovery] = useState<Discovery | null>(null)
   const [result,setResult] = useState<Result | null>(initial?{report:initial}:null)
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
@@ -109,9 +116,9 @@ function ReplayForm({initial}: {initial?:Replay}) {
   async function submit(event:FormEvent) {
     event.preventDefault()
     if (active.current) return
-    const vaults = [form.a,form.b].filter(Boolean)
-    if (form.a.toLowerCase()===form.b.toLowerCase()) {
-      setError('Choose two different vaults or leave Vault B blank.')
+    const vaults = [form.a,form.b,form.c].filter(Boolean)
+    if (new Set(vaults.map(value=>value.toLowerCase())).size !== vaults.length) {
+      setError('Choose distinct vaults or leave the extra vault fields blank.')
       return
     }
     setError('')
@@ -143,7 +150,7 @@ function ReplayForm({initial}: {initial?:Replay}) {
     <div className="crumbs"><Link to="/">Overview</Link><span>/</span>Analyze</div>
     <div className="page-heading"><div><div className="kicker"><span className="kicker-line"/>Ethereum · ERC-4626</div>
       <h1>Analyze a wallet<span className="title-dot">.</span></h1>
-      <p>Test a direct withdrawal from one vault, or compare both orders across two vaults holding the same asset.</p>
+      <p>Find a wallet’s Morpho vaults, then test direct withdrawals across one to three vaults that share the same asset.</p>
     </div></div>
     <div className="replay-layout">
       <form className="replay-form" onSubmit={submit}>
@@ -151,7 +158,7 @@ function ReplayForm({initial}: {initial?:Replay}) {
           <legend className="panel-title"><Wallet size={16}/>Portfolio</legend>
           {fields.map(([key,label])=>{
             const block = key==='block'
-            return <label key={key}><span>{label}{(block || key==='b') && <small>Optional</small>}</span>
+            return <label key={key}><span>{label}{(block || key==='b' || key==='c') && <small>Optional</small>}</span>
               <input name={key} value={form[key]} autoComplete="off" spellCheck={false}
                 required={key==='wallet'||key==='a'} inputMode={block?'numeric':'text'} maxLength={block?15:42}
                 pattern={block?'[0-9]{1,15}':'0x[a-fA-F0-9]{40}'}
@@ -160,8 +167,43 @@ function ReplayForm({initial}: {initial?:Replay}) {
                 onChange={e=>{setForm({...form,[key]:e.target.value.trim()});setResult(null);setError('')}}/>
             </label>
           })}
+          <button className="btn secondary" type="button" onClick={async()=>{
+            if (!form.wallet) { setError('Enter a wallet address to find vaults.'); return }
+            setError(''); setBusy(true); setDiscovery(null)
+            try {
+              const response = await fetch('/api/discover',{
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({wallet:form.wallet,block:form.block}),
+              })
+              if (!response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('Start the local ExitCheck server with npm run dev or npm run serve to find vaults.')
+              }
+              const payload = await response.json()
+              if (!response.ok) throw new Error(payload.error || 'Discovery failed. Please retry.')
+              setDiscovery(payload)
+              const sameAsset = payload.groups?.find((group:Discovery['groups'][number])=>group.vaults.length>1)
+              const chosen = (sameAsset?.vaults ?? payload.positions?.map((item:{vault:string})=>item.vault) ?? []).slice(0,3)
+              setForm(current=>({...current,a:chosen[0] ?? current.a,b:chosen[1] ?? '',c:chosen[2] ?? ''}))
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'Connection failed. Please retry.')
+            } finally { setBusy(false) }
+          }}>Find vaults</button>
           <button className="btn primary" type="submit">{busy?<LoaderCircle className="spin" size={16}/>:<Play size={15}/>}{busy?'Simulating withdrawals…':'Run replay'}</button>
         </fieldset>
+        {discovery && <div className="replay-discovery">
+          <h2>Discovered positions</h2>
+          {discovery.positions.map(item=><button type="button" key={item.vault} className="example-link" onClick={()=>setForm(current=>{
+            if (!current.a) return {...current,a:item.vault}
+            if (!current.b) return {...current,b:item.vault}
+            return {...current,c:item.vault}
+          })}>
+            <span><strong>{item.name}</strong><small>{item.assets} {item.symbol}</small></span>
+          </button>)}
+          {discovery.groups.filter(group=>group.shared_markets.length>0).map(group=><p key={group.symbol} className="replay-note">
+            {group.symbol}: {group.shared_markets.length} shared market{group.shared_markets.length===1?'':'s'}
+            {group.shared_markets.some(market=>market.constrained)?' · some markets are tighter than the vaults’ combined supply':''}
+          </p>)}
+        </div>}
         {busy && <button type="button" className="text-link" onClick={()=>active.current?.abort()}>Cancel replay</button>}
         {error && <p role="alert" className="replay-error">{error}</p>}
         <p className="replay-note">Read-only simulation. The local engine sends public addresses to the configured Ethereum RPC, which defaults to dRPC. No signature is needed.</p>
@@ -177,7 +219,7 @@ function ReplayForm({initial}: {initial?:Replay}) {
           {examples.map(item=><Link key={item.id} className="example-link" to={'/replay?case='+item.id}
             onClick={()=>{
               if (initial === item.report) {
-                setForm({wallet:initial.wallet,a:initial.vaults[0].address,b:initial.vaults[1]?.address ?? '',block:String(initial.block_number)})
+                setForm({wallet:initial.wallet,a:initial.vaults[0].address,b:initial.vaults[1]?.address ?? '',c:initial.vaults[2]?.address ?? '',block:String(initial.block_number)})
                 setResult({report:initial})
                 setError('')
               }

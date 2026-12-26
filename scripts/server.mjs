@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { loadEnv } from './load-env.mjs'
-import { handleHealth, handleReplay } from './replay-handler.mjs'
+import { handleDiscover, handleHealth, handleReplay } from './replay-handler.mjs'
 
 loadEnv()
 
@@ -37,6 +37,7 @@ const server = createServer(async (req, res) => {
   const path = req.url?.split('?')[0] || '/'
   if (path === '/api/health') return handleHealth(req, res)
   if (path === '/api/replay') return handleReplay(req, res)
+  if (path === '/api/discover') return handleDiscover(req, res)
   if (!existsSync(root)) {
     res.statusCode = 503
     res.setHeader('Content-Type', 'text/plain; charset=utf-8')
