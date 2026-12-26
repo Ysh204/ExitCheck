@@ -20,8 +20,9 @@ createRoot(document.getElementById('root')!).render(
       <Route path="report" element={<ReportPage/>}/>
       <Route path="replay" element={<ReplayPage/>}/>
       <Route path="research" element={<ResearchIndex/>}/>
-      <Route path="research/eurcv-001" element={<ResearchArticle historical/>}/>
-      <Route path="research/pair-001" element={<ResearchArticle historical={false}/>}/>
+      <Route path="research/eurcv-001" element={<ResearchArticle caseId="eurcv-001"/>}/>
+      <Route path="research/pair-001" element={<ResearchArticle caseId="pair-001"/>}/>
+      <Route path="research/usdc-001" element={<ResearchArticle caseId="usdc-001"/>}/>
       <Route path="docs" element={<Docs/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Route>

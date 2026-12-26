@@ -83,7 +83,8 @@ export function Layout() {
       pathname === '/replay' ? 'Analyze a wallet' :
       pathname === '/docs' ? 'CLI documentation' : pathname === '/research' ? 'Research' :
       pathname === '/research/eurcv-001' ? 'EURCV-001 · Research' :
-      pathname === '/research/pair-001' ? 'PAIR-001 · Research' : 'Page unavailable'
+      pathname === '/research/pair-001' ? 'PAIR-001 · Research' :
+      pathname === '/research/usdc-001' ? 'USDC-001 · Research' : 'Page unavailable'
     document.title = 'ExitCheck — ' + title
   }, [pathname])
   useEffect(() => {
