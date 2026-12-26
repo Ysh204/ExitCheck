@@ -125,7 +125,7 @@ function ReplayForm({initial}: {initial?:Replay}) {
         body:JSON.stringify({wallet:form.wallet,vaults,block:form.block}), signal:controller.signal,
       })
       if (!response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error('Start the local ExitCheck server with npm run dev to run a new replay.')
+        throw new Error('Start the local ExitCheck server with npm run dev or npm run serve to run a new replay.')
       }
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Replay failed. Please retry.')
