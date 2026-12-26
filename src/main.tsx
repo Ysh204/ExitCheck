@@ -23,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
       <Route path="research/eurcv-001" element={<ResearchArticle caseId="eurcv-001"/>}/>
       <Route path="research/pair-001" element={<ResearchArticle caseId="pair-001"/>}/>
       <Route path="research/usdc-001" element={<ResearchArticle caseId="usdc-001"/>}/>
+      <Route path="research/weth-001" element={<ResearchArticle caseId="weth-001"/>}/>
       <Route path="docs" element={<Docs/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Route>
