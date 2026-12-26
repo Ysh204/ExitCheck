@@ -161,8 +161,7 @@ impl Fork {
             .build();
         let node = Node {
             agent: config.into(),
-            url: std::env::var("EXITCHECK_RPC_URL")
-                .unwrap_or_else(|_| "https://eth.drpc.org".into()),
+            url: crate::config::rpc_url(),
         };
         let chain: String = node.request("eth_chainId", json!([]))?;
         if quantity(&chain)? != 1 {

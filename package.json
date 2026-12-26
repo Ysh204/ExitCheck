@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "serve": "node scripts/server.mjs",
+    "test": "node --test scripts/backend.test.mjs",
     "fixtures": "node scripts/update-demo.mjs"
   },
   "dependencies": {
