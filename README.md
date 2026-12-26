@@ -106,6 +106,8 @@ npm run build
 npm run preview
 ```
 
+GitHub Actions runs `cargo test --locked` and `npm run build` on pushes to `main` and on pull requests.
+
 `npm run fixtures` regenerates the two sample outputs and the downloadable CLI source archive. A normal web build uses the included files and requires only Node and npm. Vite writes the static site to `dist/`. A static host should serve existing files first, including `exitcheck.html`, and fall back to `index.html` for application routes.
 
 Static hosting of `dist/` supports browsing the saved results and synthetic control. New replays require the local Vite server or the Rust CLI.
