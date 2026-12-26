@@ -204,4 +204,31 @@ mod tests {
         case.vaults[0].queue[0].market = "missing".into();
         assert!(analyze(&case).is_err());
     }
+
+    #[test]
+    fn duplicate_vault_names_are_rejected() {
+        let mut case = fixture();
+        case.vaults[1].name = case.vaults[0].name.clone();
+        assert!(analyze(&case).is_err());
+    }
+
+    #[test]
+    fn repeated_queue_markets_are_rejected() {
+        let mut case = fixture();
+        case.vaults[0].queue[1].market = case.vaults[0].queue[0].market.clone();
+        assert!(analyze(&case).is_err());
+    }
+
+    #[test]
+    fn empty_case_fields_are_rejected() {
+        let mut case = fixture();
+        case.name.clear();
+        assert!(analyze(&case).is_err());
+        let mut case = fixture();
+        case.markets.clear();
+        assert!(analyze(&case).is_err());
+        let mut case = fixture();
+        case.vaults[0].queue.clear();
+        assert!(analyze(&case).is_err());
+    }
 }

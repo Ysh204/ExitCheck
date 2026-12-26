@@ -3,7 +3,8 @@ name = "exitcheck"
 version = "0.1.0"
 edition = "2021"
 publish = false
-include = ["Cargo.toml", "Cargo.lock", "pair.toml", "cli/**"]
+license = "MIT"
+include = ["Cargo.toml", "Cargo.lock", "pair.toml", "cli/**", "LICENSE"]
 description = "Replay ERC-4626 withdrawals against pinned Ethereum state and compare withdrawal orders"
 
 [[bin]]

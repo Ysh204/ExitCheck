@@ -27,7 +27,7 @@ The EURCV case uses the holder and state block identified in [CryptoSlate’s or
 3. After a revert, use `maxWithdraw` as a search hint. Probe up to 20 candidate amounts and check one atomic unit if needed. Partial results are tested lower bounds. The interval up to the smallest tested revert assumes success is monotonic. RPC failures stop the run.
 4. For each second vault probe, replay the first successful withdrawal within the same temporary block. Reverse the order from the original state. Each vault receives one turn. The tool models direct calls as the holder with transaction validation disabled. Wallet permissions, actual transaction inclusion, gas costs, Public Allocator and forced deallocation are outside the test.
 
-The default public endpoint is `https://eth.drpc.org`. Set `EXITCHECK_RPC_URL` in the shell that starts the CLI or local server to choose another mainnet provider. It must support `eth_simulateV1` and retain the requested state. Public wallet and vault addresses are sent to that provider. Replays use read-only RPC requests and require no private key.
+The default public endpoint is `https://eth.drpc.org`. Copy `.env.example` if you want a reminder of that setting, then set `EXITCHECK_RPC_URL` in the shell that starts the CLI or local server to choose another mainnet provider. It must support `eth_simulateV1` and retain the requested state. Public wallet and vault addresses are sent to that provider. Replays use read-only RPC requests and require no private key.
 
 ## Synthetic control
 
@@ -40,7 +40,7 @@ The included synthetic portfolio holds 8,000 USDC in each vault. Both vaults can
 
 ## Run the website
 
-On Windows with WSL, open the checkout from Ubuntu with `cd /mnt/d/projects/ExitCheck`. Use the Node.js and Rust toolchains installed in WSL.
+On Windows with WSL, open the checkout from Ubuntu with `cd /mnt/d/projects/ExitCheck`. Use the Node.js and Rust toolchains installed in WSL. If `nvm` is installed, `nvm use` reads `.nvmrc`.
 
 Use Node.js 20.19+ on the 20.x line, or 22.12+ on a newer line, and npm. From the project folder run:
 
@@ -109,3 +109,5 @@ npm run preview
 `npm run fixtures` regenerates the two sample outputs and the downloadable CLI source archive. A normal web build uses the included files and requires only Node and npm. Vite writes the static site to `dist/`. A static host should serve existing files first, including `exitcheck.html`, and fall back to `index.html` for application routes.
 
 Static hosting of `dist/` supports browsing the saved results and synthetic control. New replays require the local Vite server or the Rust CLI.
+
+This project is released under the MIT License. See `LICENSE`.
