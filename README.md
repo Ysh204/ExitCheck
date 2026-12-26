@@ -19,6 +19,7 @@ Omitting `--block` resolves the latest finalized Ethereum block once. Open the g
 | Saved replay | Ethereum state block | Direct withdrawal result |
 | --- | ---: | --- |
 | USDC-001 | 26,556,648 | Both Gauntlet USDC Prime and Steakhouse USDC orders paid 6,252,423.313667 USDC. |
+| WETH-001 | 26,556,648 | Gauntlet WETH Prime then Steakhouse Prime ETH paid 2,562.779238 WETH. The reverse order paid 2,897.699997 WETH. |
 | EURCV-001 | 26,500,641 | Steakhouse Prime EURCV returned about 103.13 million EURCV with a zero `maxWithdraw` hint. The next tested request reverted about 231 EURCV higher. |
 
 The EURCV case uses the holder and state block identified in [CryptoSlate’s original report](https://cryptoslate.com/morphos-largest-euro-stablecoin-vault-is-e13-8-million-short-of-covering-its-biggest-depositors-exit/). Its interface figures were observed separately. The USDC pair illustrates a real portfolio where reversing the order gave equal proceeds.
@@ -64,6 +65,7 @@ Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address print
 | `/research` | Search and filter case files. |
 | `/research/eurcv-001` | Inspect the direct withdrawal interval and rerun the historical case. |
 | `/research/usdc-001` | Read the two-vault USDC replay where both orders paid the same proceeds. |
+| `/research/weth-001` | Read the two-vault WETH replay where reversing the order changed the proceeds. |
 | `/research/pair-001` | Read the explanation of the reproducible two-vault control. |
 | `/docs` | Get the Rust source, download the case and copy the CLI commands. |
 

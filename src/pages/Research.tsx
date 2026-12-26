@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Database, ExternalLink, Search } from 'lucide-react'
 
-export type ResearchCase = 'eurcv-001' | 'pair-001' | 'usdc-001'
+export type ResearchCase = 'eurcv-001' | 'pair-001' | 'usdc-001' | 'weth-001'
 
 const records = [
   {id:'EURCV-001', slug:'eurcv-001' as const, type:'Historical', date:'26 Nov 2026', title:'One vault, two measures of liquidity.', description:'A direct withdrawal of 103.13 million EURCV succeeded with maxWithdraw reporting zero.', state:'Direct route tested', path:'/research/eurcv-001'},
   {id:'PAIR-001', slug:'pair-001' as const, type:'Control', date:'Synthetic fixture', title:'Same queue, different exits.', description:'Two withdrawal sequences compete for the same 8,000 USDC in a shared market.', state:'Reproducible', path:'/research/pair-001'},
   {id:'USDC-001', slug:'usdc-001' as const, type:'Historical', date:'Block 26,556,648', title:'Two vaults, the same proceeds.', description:'A wallet holding Gauntlet USDC Prime and Steakhouse USDC received 6.25 million USDC in either order.', state:'Both orders tested', path:'/research/usdc-001'},
+  {id:'WETH-001', slug:'weth-001' as const, type:'Historical', date:'Block 26,556,648', title:'Withdrawal order changed the WETH exit.', description:'The same wallet received 2,562.78 WETH or 2,897.70 WETH depending on which vault exited first.', state:'Order spread found', path:'/research/weth-001'},
 ]
 const source = 'https://cryptoslate.com/morphos-largest-euro-stablecoin-vault-is-e13-8-million-short-of-covering-its-biggest-depositors-exit/'
 const docs = 'https://docs.morpho.org/developers/earn/tutorials/force-deallocate/'
@@ -66,6 +67,21 @@ export function ResearchArticle({caseId}: {caseId: ResearchCase}) {
       <h2>Source material</h2><div className="sources">
         <a href={source} target="_blank" rel="noreferrer">Original EURCV snapshot and methodology · CryptoSlate <ExternalLink size={14}/></a>
         <a href={vault} target="_blank" rel="noreferrer">Steakhouse Prime EURCV · Morpho <ExternalLink size={14}/></a>
+        <a href={docs} target="_blank" rel="noreferrer">Direct and force-deallocated withdrawals · Morpho <ExternalLink size={14}/></a>
+      </div>
+    </> : caseId === 'weth-001' ? <>
+      <p className="lead">A real two-vault WETH portfolio paid different proceeds when the withdrawal order changed.</p>
+      <h2>The portfolio</h2>
+      <p>At Ethereum block 26,556,648, wallet <code>0x9fc3dc011b461664c835f2527fffb1169b3c213e</code> held Gauntlet WETH Prime and Steakhouse Prime ETH. The opening values were 2,137.232191 WETH and 1,012.581683 WETH. Together they opened at 3,149.813874 WETH. Steakhouse Prime ETH returned zero for <code>maxWithdraw</code>.</p>
+      <h2>What ExitCheck measured</h2>
+      <p>Gauntlet first paid the full 2,137.232191 WETH. Steakhouse Prime ETH then paid a tested lower bound of 425.547047 WETH, and 587.034636 WETH remained. The total was 2,562.779238 WETH.</p>
+      <p>Steakhouse Prime ETH first paid its full 1,012.581683 WETH even though <code>maxWithdraw</code> was zero. Gauntlet WETH Prime then paid 1,885.118314 WETH. The total was 2,897.699997 WETH, and 252.113877 WETH remained.</p>
+      <p>Reversing the order changed immediate proceeds by about 334.92 WETH. The better sequence withdrew Steakhouse Prime ETH first.</p>
+      <p className="research-note">This replay tests the direct vault route only. Shared-market notes from discovery use the current Morpho index, while the withdrawal amounts come from the pinned historical block. Gas, wallet permissions and alternative liquidity routes are outside the measurement.</p>
+      <Link className="btn paper-btn" to="/replay"><Database size={15}/>Replay the WETH pair locally</Link>
+      <h2>Source material</h2><div className="sources">
+        <a href="https://app.morpho.org/ethereum/vault/0x2371e134e3455e0593363cBF89d3b6cf53740618" target="_blank" rel="noreferrer">Gauntlet WETH Prime · Morpho <ExternalLink size={14}/></a>
+        <a href="https://app.morpho.org/ethereum/vault/0xbeef0046fcab1dE47E41fB75BB3dC4Dfc94108E3" target="_blank" rel="noreferrer">Steakhouse Prime ETH · Morpho <ExternalLink size={14}/></a>
         <a href={docs} target="_blank" rel="noreferrer">Direct and force-deallocated withdrawals · Morpho <ExternalLink size={14}/></a>
       </div>
     </> : caseId === 'usdc-001' ? <>
