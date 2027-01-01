@@ -4,6 +4,7 @@ import { Activity, ArrowUpRight, Check, Code2, Download, LoaderCircle, Play, Wal
 import { OrderSwitch } from '../components/UI'
 import { downloadReport, downloadText, type Order } from '../model'
 import usd from '../cases/usdc-001.json'
+import weth from '../cases/weth-001.json'
 import eur from '../cases/eurcv-001.json'
 import './replay.css'
 
@@ -17,6 +18,7 @@ type Replay = Omit<typeof usd, 'runs'> & {
 type Result = {report: Replay; html?: string}
 const examples = [
   {id:'usdc-001', title:'Gauntlet + Steakhouse', subtitle:'Two vaults · USDC', report:usd},
+  {id:'weth-001', title:'Gauntlet + Steakhouse ETH', subtitle:'Two vaults · WETH', report:weth},
   {id:'eurcv-001', title:'Steakhouse Prime', subtitle:'One vault · EURCV', report:eur},
 ]
 const fields = [
