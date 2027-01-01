@@ -11,6 +11,7 @@ cargo run --locked -- discover --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c21
 cargo run --locked -- replay --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --vault 0xdd0f28e19c1780eb6396170735d45153d261490d --vault 0xbeef01735c132ada46aa9aa4c54623caa92a64cb --block 26556648 --out runs/usdc-001
 cargo run --locked -- replay --wallet 0xeb417305447d7c58f79ce31f0f313d2c1a548f03 --vault 0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f --block 26500641 --out runs/eurcv-001
 cargo run --locked -- scan --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --block 26556648
+cargo run --locked -- local --block 26556648
 cargo run --locked -- stress --case pair.toml --steps 4
 ```
 
@@ -32,6 +33,8 @@ The EURCV case uses the holder and state block identified in [CryptoSlate’s or
 4. For each second vault probe, replay the first successful withdrawal within the same temporary block. Reverse the order from the original state. Each vault receives one turn. The tool models direct calls as the holder with transaction validation disabled. Wallet permissions, actual transaction inclusion, gas costs, Public Allocator and forced deallocation are outside the test.
 
 The default public endpoint is `https://eth.drpc.org`. Copy `.env.example` if you want a reminder of that setting, then set `EXITCHECK_RPC_URL` in the shell that starts the CLI or local server to choose another mainnet provider. It must support `eth_simulateV1` and retain the requested state. Public wallet and vault addresses are sent to that provider. Replays use read-only RPC requests and require no private key.
+
+`exitcheck local` starts an Anvil fork on `http://127.0.0.1:8545` when Foundry is installed, including `~/.foundry/bin`. If a node is already listening there, the command leaves it running. Point `EXITCHECK_RPC_URL` at that local node to replay against the fork. Anvil 1.3 reports the simulated block with a zero parent hash and the fork block number, and it reports a reverted call as `execution failed`. ExitCheck accepts that metadata and those revert results from Anvil. On Windows with WSL, run the command from Ubuntu so it uses the Foundry install in WSL.
 
 ## Synthetic control
 

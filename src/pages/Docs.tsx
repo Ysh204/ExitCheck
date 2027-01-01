@@ -23,7 +23,8 @@ export function Docs() {
           <CopyCommand command="exitcheck discover --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e"/>
           <CopyCommand command="exitcheck scan --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --block 26556648"/>
           <CopyCommand command="exitcheck replay --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --vault 0xdd0f28e19c1780eb6396170735d45153d261490d --vault 0xbeef01735c132ada46aa9aa4c54623caa92a64cb --block 26556648 --out runs/usdc-001"/>
-          <p>Omit <code>--block</code> for the latest finalized block. Each probe runs 12 seconds after the chosen block in simulated time. The CLI uses public dRPC by default. Set <code>EXITCHECK_RPC_URL</code> to use another Ethereum RPC with <code>eth_simulateV1</code> and historical state support.</p>
+          <p>Omit <code>--block</code> for the latest finalized block. Each probe runs 12 seconds after the chosen block in simulated time. The CLI uses public dRPC by default. Set <code>EXITCHECK_RPC_URL</code> to use another Ethereum RPC with <code>eth_simulateV1</code> and historical state support. <code>exitcheck local --block 26556648</code> starts an Anvil fork when Foundry is installed, then set <code>EXITCHECK_RPC_URL=http://127.0.0.1:8545</code>.</p>
+          <CopyCommand command="exitcheck local --block 26556648"/>
           <p>Each result verifies the wallet’s asset increase and share reduction. A partial result gives a tested lower bound and the smallest request that reverted. Search assumes that larger amounts keep reverting. The RPC receives the public addresses.</p>
           <Link className="text-link" to="/replay">Analyze a wallet <ChevronRight size={15}/></Link>
         </section>
