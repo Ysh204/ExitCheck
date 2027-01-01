@@ -205,16 +205,20 @@ fn run_scan(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), St
         if group.vaults.len() < 2 || group.shared_markets.is_empty() {
             continue;
         }
-        let pair = &group.vaults[..2];
-        let report = replay::analyze(wallet, pair, Some(discovery.block_number))?;
+        let selected = discover::scan_vaults(&group.vaults);
+        let report = replay::analyze(wallet, selected, Some(discovery.block_number))?;
         let totals: Vec<_> = report.runs.iter().map(|run| run.total.clone()).collect();
+        let best = totals.iter().max_by(|a, b| cmp_amount(a, b)).cloned();
+        let worst = totals.iter().min_by(|a, b| cmp_amount(a, b)).cloned();
         scans.push(serde_json::json!({
             "asset": group.symbol,
-            "vaults": pair,
+            "vaults": selected,
             "shared_markets": group.shared_markets.len(),
             "constrained_markets": group.shared_markets.iter().filter(|m| m.constrained).count(),
             "totals": totals,
-            "order_spread": totals.first() != totals.last(),
+            "best": best,
+            "worst": worst,
+            "order_spread": best != worst,
             "report": report,
         }));
     }
@@ -304,6 +308,24 @@ fn run_local(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), S
     Ok(())
 }
 
+fn cmp_amount(left: &str, right: &str) -> std::cmp::Ordering {
+    fn parts(value: &str) -> (&str, &str) {
+        let mut split = value.splitn(2, '.');
+        let whole = split.next().unwrap_or("0").trim_start_matches('0');
+        (if whole.is_empty() { "0" } else { whole }, split.next().unwrap_or(""))
+    }
+    let (left_whole, left_frac) = parts(left);
+    let (right_whole, right_frac) = parts(right);
+    left_whole
+        .len()
+        .cmp(&right_whole.len())
+        .then(left_whole.cmp(right_whole))
+        .then_with(|| {
+            let width = left_frac.len().max(right_frac.len());
+            format!("{left_frac:0<width$}").cmp(&format!("{right_frac:0<width$}"))
+        })
+}
+
 fn address(value: &std::ffi::OsStr) -> Result<alloy_primitives::Address, String> {
     let raw = value.to_str().ok_or("Expected a hexadecimal address.")?;
     if !raw.starts_with("0x") || raw.len() != 42 {
@@ -381,5 +403,19 @@ fn main() -> ExitCode {
             eprintln!("exitcheck: {error}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cmp_amount;
+    use std::cmp::Ordering;
+
+    #[test]
+    fn amount_order_uses_numeric_value() {
+        assert_eq!(cmp_amount("1000", "999"), Ordering::Greater);
+        assert_eq!(cmp_amount("0.9", "0.10"), Ordering::Greater);
+        assert_eq!(cmp_amount("2902.581573298761436257", "2615.643163197469212102"), Ordering::Greater);
+        assert_eq!(cmp_amount("6252423.313667", "6252423.313667"), Ordering::Equal);
     }
 }

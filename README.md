@@ -14,7 +14,7 @@ cargo run --locked -- scan --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e -
 cargo run --locked -- stress --case pair.toml --steps 4
 ```
 
-Omitting `--block` resolves the latest finalized Ethereum block once. Open the generated `exitcheck.html` offline or read `report.json`. The JSON stores token amounts as decimal strings and shares in raw units. The optional `--json` flag writes an envelope with both the report and HTML to standard output.
+Omitting `--block` resolves the latest finalized Ethereum block once. Discovery ranks positions by previewed assets. `scan` then replays each overlapping same-asset group, using up to three vaults so every withdrawal order is tested. Open the generated `exitcheck.html` offline or read `report.json`. The JSON stores token amounts as decimal strings and shares in raw units. The optional `--json` flag writes an envelope with both the report and HTML to standard output.
 
 | Saved replay | Ethereum state block | Direct withdrawal result |
 | --- | ---: | --- |

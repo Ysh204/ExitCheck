@@ -33,6 +33,7 @@ pub struct Position {
     pub symbol: String,
     pub decimals: u8,
     pub shares_raw: String,
+    pub assets_raw: String,
     pub assets: String,
     pub max_withdraw_hint: Option<String>,
     pub markets: Vec<MarketShare>,
@@ -91,6 +92,11 @@ fn catalog() -> Vec<morpho::Candidate> {
 
 fn parse_u256(value: &str) -> U256 {
     value.parse().unwrap_or(U256::ZERO)
+}
+
+pub fn scan_vaults(vaults: &[Address]) -> &[Address] {
+    let count = vaults.len().min(3);
+    &vaults[..count]
 }
 
 #[cfg_attr(not(test), allow(dead_code))]
@@ -170,12 +176,17 @@ pub fn discover(wallet: Address, block: Option<u64>) -> Result<Discovery, String
             symbol,
             decimals,
             shares_raw: shares.to_string(),
+            assets_raw: preview.to_string(),
             assets: units(preview, decimals),
             max_withdraw_hint: hint.map(|value| units(value, decimals)),
             markets: shares_for(candidate.kind, candidate.vault),
         });
     }
-    positions.sort_by(|a, b| b.assets.len().cmp(&a.assets.len()).then(a.vault.cmp(&b.vault)));
+    positions.sort_by(|a, b| {
+        parse_u256(&b.assets_raw)
+            .cmp(&parse_u256(&a.assets_raw))
+            .then(a.vault.cmp(&b.vault))
+    });
 
     let mut by_asset: BTreeMap<Address, Vec<usize>> = BTreeMap::new();
     for (index, position) in positions.iter().enumerate() {
@@ -265,5 +276,18 @@ mod tests {
         );
         assert_eq!(shared, vec!["0xaa".to_string(), "0xbb".to_string()]);
         assert!(overlapping_markets(&[alloc("0xaa")], &[alloc("0xbb")]).is_empty());
+    }
+
+    #[test]
+    fn scan_keeps_up_to_three_vaults() {
+        let vaults = [
+            Address::repeat_byte(1),
+            Address::repeat_byte(2),
+            Address::repeat_byte(3),
+            Address::repeat_byte(4),
+        ];
+        assert_eq!(scan_vaults(&vaults).len(), 3);
+        assert_eq!(scan_vaults(&vaults[..2]).len(), 2);
+        assert!(scan_vaults(&[]).is_empty());
     }
 }
