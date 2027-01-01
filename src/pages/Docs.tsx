@@ -19,8 +19,9 @@ export function Docs() {
           <a className="text-link" href="/downloads/exitcheck-cli-0.1.0.tar.gz" download><Download size={15}/>CLI source · tar.gz</a>
         </section>
         <section id="replay"><h2>Replay a wallet</h2>
-          <p>Use <code>exitcheck discover --wallet</code> to list Morpho vaults and shared markets. Then replay one to three ERC-4626 vaults with the same asset. Two vaults compare both orders. Three vaults test every sequence.</p>
+          <p>Use <code>exitcheck discover --wallet</code> to list Morpho vaults and shared markets. Positions are ranked by previewed assets. <code>exitcheck scan --wallet</code> then replays each overlapping same-asset group, using up to three vaults. Replay one to three ERC-4626 vaults with the same asset. Two vaults compare both orders. Three vaults test every sequence.</p>
           <CopyCommand command="exitcheck discover --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e"/>
+          <CopyCommand command="exitcheck scan --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --block 26556648"/>
           <CopyCommand command="exitcheck replay --wallet 0x9fc3dc011b461664c835f2527fffb1169b3c213e --vault 0xdd0f28e19c1780eb6396170735d45153d261490d --vault 0xbeef01735c132ada46aa9aa4c54623caa92a64cb --block 26556648 --out runs/usdc-001"/>
           <p>Omit <code>--block</code> for the latest finalized block. Each probe runs 12 seconds after the chosen block in simulated time. The CLI uses public dRPC by default. Set <code>EXITCHECK_RPC_URL</code> to use another Ethereum RPC with <code>eth_simulateV1</code> and historical state support.</p>
           <p>Each result verifies the wallet’s asset increase and share reduction. A partial result gives a tested lower bound and the smallest request that reverted. Search assumes that larger amounts keep reverting. The RPC receives the public addresses.</p>
