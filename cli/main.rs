@@ -304,8 +304,7 @@ fn run_local(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<(), S
             _ => return Err(format!("Unknown or repeated option.\n{HELP}")),
         }
     }
-    println!("{}", local::instructions(block));
-    Ok(())
+    local::run(block)
 }
 
 fn cmp_amount(left: &str, right: &str) -> std::cmp::Ordering {

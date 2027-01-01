@@ -51,7 +51,16 @@ impl Outcome {
     pub fn reverted(&self) -> Result<bool, String> {
         match (self.status.as_str(), &self.error) {
             ("0x1", None) => Ok(false),
-            ("0x0", Some(err)) if err.code == 3 || err.message.to_ascii_lowercase().contains("execution reverted") => Ok(true),
+            ("0x0", Some(err))
+                if err.code == 3
+                    || err.code == -3200
+                    || {
+                        let message = err.message.to_ascii_lowercase();
+                        message.contains("execution reverted") || message.contains("execution failed")
+                    } =>
+            {
+                Ok(true)
+            }
             _ => Err("The node reported an execution error other than a contract revert. Replay stopped.".into()),
         }
     }
@@ -77,6 +86,28 @@ struct Simulation {
 pub struct Node {
     url: String,
     agent: ureq::Agent,
+}
+
+fn simulation_ok(
+    parent_hash: B256,
+    number: u64,
+    timestamp: u64,
+    calls: usize,
+    expected_hash: B256,
+    expected_number: u64,
+    expected_time: u64,
+    expected_calls: usize,
+    anvil: bool,
+) -> bool {
+    if timestamp != expected_time || calls != expected_calls {
+        return false;
+    }
+    if anvil {
+        (parent_hash == expected_hash || parent_hash == B256::ZERO)
+            && (number == expected_number || number == expected_number + 1)
+    } else {
+        parent_hash == expected_hash && number == expected_number + 1
+    }
 }
 
 fn quantity(s: &str) -> Result<u64, String> {
@@ -153,6 +184,7 @@ pub struct Fork {
     pub hash: B256,
     pub timestamp: u64,
     pub simulated_time: u64,
+    anvil: bool,
     cache: Mutex<HashMap<String, Vec<Outcome>>>,
 }
 
@@ -180,12 +212,16 @@ impl Fork {
         let simulated_time = timestamp
             .checked_add(12)
             .ok_or("Invalid block timestamp.")?;
+        let client: String = node
+            .request("web3_clientVersion", json!([]))
+            .unwrap_or_default();
         Ok(Self {
             node,
             number,
             hash: base.hash,
             timestamp,
             simulated_time,
+            anvil: client.to_ascii_lowercase().contains("anvil"),
             cache: Mutex::new(HashMap::new()),
         })
     }
@@ -202,11 +238,17 @@ impl Fork {
             "blockStateCalls":[{"blockOverrides":{"time":format!("{:#x}",self.simulated_time)},"calls":calls}]
         },format!("{:#x}",self.number)]);
         let [result]: [Simulation; 1] = self.node.request("eth_simulateV1", params)?;
-        if result.parent_hash != self.hash
-            || quantity(&result.number)? != self.number + 1
-            || quantity(&result.timestamp)? != self.simulated_time
-            || result.calls.len() != calls.len()
-        {
+        if !simulation_ok(
+            result.parent_hash,
+            quantity(&result.number)?,
+            quantity(&result.timestamp)?,
+            result.calls.len(),
+            self.hash,
+            self.number,
+            self.simulated_time,
+            calls.len(),
+            self.anvil,
+        ) {
             return Err("The simulated block, parent hash, timestamp or call count changed. Replay stopped.".into());
         }
         if let Ok(mut cache) = self.cache.lock() {
@@ -235,3 +277,36 @@ impl Fork {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_rpc_requires_the_child_block() {
+        let hash = B256::repeat_byte(7);
+        assert!(simulation_ok(hash, 11, 100, 1, hash, 10, 100, 1, false));
+        assert!(!simulation_ok(B256::ZERO, 10, 100, 1, hash, 10, 100, 1, false));
+        assert!(!simulation_ok(hash, 10, 100, 1, hash, 10, 100, 1, false));
+    }
+
+    #[test]
+    fn anvil_accepts_its_simulate_metadata() {
+        let hash = B256::repeat_byte(7);
+        assert!(simulation_ok(B256::ZERO, 10, 100, 1, hash, 10, 100, 1, true));
+        assert!(simulation_ok(hash, 11, 100, 1, hash, 10, 100, 1, true));
+        assert!(!simulation_ok(B256::ZERO, 10, 99, 1, hash, 10, 100, 1, true));
+    }
+
+    #[test]
+    fn anvil_execution_failed_is_a_revert() {
+        let outcome: Outcome = serde_json::from_value(json!({
+            "status": "0x0",
+            "returnData": "0x",
+            "error": {"code": -3200, "message": "execution failed"}
+        }))
+        .unwrap();
+        assert!(outcome.reverted().unwrap());
+    }
+}
+
