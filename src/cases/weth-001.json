@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "mode": "ethereum_direct_withdraw",
+  "chain_id": 1,
+  "block_number": 26556648,
+  "block_hash": "0x8f31fc02f0cc3a3d6a4da2bd936c1f2a027761daa96c9bb844a2b5532f04c62d",
+  "block_timestamp": 1796385623,
+  "simulation_timestamp": 1796385635,
+  "wallet": "0x9fc3dc011b461664c835f2527fffb1169b3c213e",
+  "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+  "symbol": "WETH",
+  "decimals": 18,
+  "position": "3149.813873794839344684",
+  "vaults": [
+    {
+      "address": "0x2371e134e3455e0593363cbf89d3b6cf53740618",
+      "name": "Gauntlet WETH Prime",
+      "shares_raw": "2021918067656956335939",
+      "opening_assets": "2137.232191193349313801"
+    },
+    {
+      "address": "0xbeef0046fcab1de47e41fb75bb3dc4dfc94108e3",
+      "name": "Steakhouse Prime ETH",
+      "shares_raw": "994247818362614245492",
+      "opening_assets": "1012.581682601490030883"
+    }
+  ],
+  "runs": [
+    {
+      "total": "2562.77923823498389047",
+      "remaining": "587.034635559855454214",
+      "steps": [
+        {
+          "vault": 0,
+          "max_withdraw_hint": "2137.232191193349313801",
+          "preview_assets": "2137.232191193349313801",
+          "received": "2137.232191193349313801",
+          "shares_burned_raw": "2021918067656956335939",
+          "next_reverted": null,
+          "probes": 1
+        },
+        {
+          "vault": 1,
+          "max_withdraw_hint": "0",
+          "preview_assets": "1012.581682601490030883",
+          "received": "425.547047041634576669",
+          "shares_burned_raw": "417842066868902845396",
+          "next_reverted": "425.548978387922497602",
+          "probes": 20
+        }
+      ]
+    },
+    {
+      "total": "2897.699996600226255759",
+      "remaining": "252.113877194613088925",
+      "steps": [
+        {
+          "vault": 1,
+          "max_withdraw_hint": "0",
+          "preview_assets": "1012.581682601490030883",
+          "received": "1012.581682601490030883",
+          "shares_burned_raw": "994247818362614245492",
+          "next_reverted": null,
+          "probes": 1
+        },
+        {
+          "vault": 0,
+          "max_withdraw_hint": "1885.118313998736224876",
+          "preview_assets": "2137.232191193349313801",
+          "received": "1885.118313998736224876",
+          "shares_burned_raw": "1783406966473229438375",
+          "next_reverted": "1885.118313998736224877",
+          "probes": 3
+        }
+      ]
+    }
+  ]
+}

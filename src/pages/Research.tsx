@@ -77,11 +77,14 @@ export function ResearchArticle({caseId}: {caseId: ResearchCase}) {
       <p>Gauntlet first paid the full 2,137.232191 WETH. Steakhouse Prime ETH then paid a tested lower bound of 425.547047 WETH, and 587.034636 WETH remained. The total was 2,562.779238 WETH.</p>
       <p>Steakhouse Prime ETH first paid its full 1,012.581683 WETH even though <code>maxWithdraw</code> was zero. Gauntlet WETH Prime then paid 1,885.118314 WETH. The total was 2,897.699997 WETH, and 252.113877 WETH remained.</p>
       <p>Reversing the order changed immediate proceeds by about 334.92 WETH. The better sequence withdrew Steakhouse Prime ETH first.</p>
-      <p className="research-note">This replay tests the direct vault route only. Shared-market notes from discovery use the current Morpho index, while the withdrawal amounts come from the pinned historical block. Gas, wallet permissions and alternative liquidity routes are outside the measurement.</p>
-      <Link className="btn paper-btn" to="/replay"><Database size={15}/>Replay the WETH pair locally</Link>
+      <h2>The third WETH vault</h2>
+      <p>The same wallet also held Steakhouse ETH. Scanning all three WETH vaults at that block opened at 5,893.418085 WETH. Sequences that withdrew Steakhouse ETH or Steakhouse Prime ETH first paid 2,902.581573 WETH. Sequences that withdrew Gauntlet WETH Prime first paid 2,615.643163 WETH. The three-vault order spread was about 286.94 WETH.</p>
+      <p className="research-note">This replay tests the direct vault route only. Discovery found eight shared WETH markets, four of them tighter than the vaults’ combined supply. Those shared-market notes use the current Morpho index, while the withdrawal amounts come from the pinned historical block. Gas, wallet permissions and alternative liquidity routes are outside the measurement.</p>
+      <Link className="btn paper-btn" to="/replay?case=weth-001"><Database size={15}/>Inspect and rerun WETH-001</Link>
       <h2>Source material</h2><div className="sources">
         <a href="https://app.morpho.org/ethereum/vault/0x2371e134e3455e0593363cBF89d3b6cf53740618" target="_blank" rel="noreferrer">Gauntlet WETH Prime · Morpho <ExternalLink size={14}/></a>
         <a href="https://app.morpho.org/ethereum/vault/0xbeef0046fcab1dE47E41fB75BB3dC4Dfc94108E3" target="_blank" rel="noreferrer">Steakhouse Prime ETH · Morpho <ExternalLink size={14}/></a>
+        <a href="https://app.morpho.org/ethereum/vault/0xbeef050ecd6a16c4e7bffbb52ebba7846c4b8cd4" target="_blank" rel="noreferrer">Steakhouse ETH · Morpho <ExternalLink size={14}/></a>
         <a href={docs} target="_blank" rel="noreferrer">Direct and force-deallocated withdrawals · Morpho <ExternalLink size={14}/></a>
       </div>
     </> : caseId === 'usdc-001' ? <>

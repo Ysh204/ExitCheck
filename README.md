@@ -53,19 +53,19 @@ npm ci
 npm run dev
 ```
 
-Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address printed by Vite. The development and preview servers build the Rust CLI on demand for new replays. The first build can take a few minutes. After `npm run build`, `npm run serve` starts a standalone server on [http://127.0.0.1:4173](http://127.0.0.1:4173) with the same `/api/replay` backend. Copy `.env` from `.env.example` if you want the CLI and server to read `EXITCHECK_RPC_URL` from a file. The website includes two saved Ethereum cases and bundles its fonts locally.
+Open [Analyze a wallet](http://127.0.0.1:5173/replay) at the local address printed by Vite. The development and preview servers build the Rust CLI on demand for new replays. The first build can take a few minutes. After `npm run build`, `npm run serve` starts a standalone server on [http://127.0.0.1:4173](http://127.0.0.1:4173) with the same `/api/replay` backend. Copy `.env` from `.env.example` if you want the CLI and server to read `EXITCHECK_RPC_URL` from a file. The website includes three saved Ethereum cases and bundles its fonts locally.
 
 | Path | What you can do |
 | --- | --- |
 | `/` | Switch the withdrawal order and see the proceeds change. |
-| `/replay` | Enter addresses, test a pinned or finalized block, or load either saved case. |
+| `/replay` | Enter addresses, test a pinned or finalized block, or load a saved case. |
 | `/report` | Inspect each market draw, compare sequences and export HTML or JSON. |
 | `/report?order=ba` | Share the report with Vault B selected first. |
 | `/exitcheck.html` | Open the standalone sample directly. The generated file also opens from disk. |
 | `/research` | Search and filter case files. |
 | `/research/eurcv-001` | Inspect the direct withdrawal interval and rerun the historical case. |
 | `/research/usdc-001` | Read the two-vault USDC replay where both orders paid the same proceeds. |
-| `/research/weth-001` | Read the two-vault WETH replay where reversing the order changed the proceeds. |
+| `/research/weth-001` | Read the two-vault WETH replay where reversing the order changed the proceeds, then inspect the saved case. |
 | `/research/pair-001` | Read the explanation of the reproducible two-vault control. |
 | `/docs` | Get the Rust source, download the case and copy the CLI commands. |
 
